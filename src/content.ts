@@ -1,137 +1,62 @@
-/** Personal content and links. */
-const email = 'im@edlei.dev';
-
-export type ProjectLink = { label: string; href: string };
-
 export const profile = {
   name: 'Edward L',
-  email,
+  role: 'Software developer',
+  email: 'im@edlei.dev',
+  github: 'https://github.com/leied',
   location: 'Pacific Northwest',
-  timezone: 'America/Los_Angeles',
-  // Put your photo in public/images and set its path here, e.g. '/images/edward.jpg'.
-  // The hero shows it full-bleed; above phone width the copy moves right so the photo's left side stays clear.
-  portrait: '/images/hero.webp',
-  links: {
-    github: 'https://github.com/leied',
-    linkinbio: '',
-    resume: '',
-    contact: `mailto:${email}`,
-    blog: '',
-  },
-};
+  bio: 'I’m an undergraduate at the University of Washington. I build tools for reading, learning, and organizing everyday work.',
+  skills: ['TypeScript', 'Python', 'Web development', 'Linux', 'Networking', 'Security'],
+  research: 'I’m interested in usable security and privacy, human–computer interaction, and AI. How can a reader check an AI-generated claim? How much personal data does a useful tool really need?',
+  mission: '',
+}
 
-export const notes = {
-  intend: 'I’m planning to study computer science; I haven’t declared a major yet.',
-  cs: 'Computer science.',
-  research: 'I’m interested in usable security & privacy, human–computer interaction, and AI / large language models.',
-};
+export interface Project {
+  id: string
+  name: string
+  description: string
+  detail: string
+  links: [string, string][]
+}
 
-export const project = {
-  name: 'Embedidraw',
-  headline: 'Your sketches. Anywhere on the web.',
-  description: 'A tool for embedding Excalidraw files in webpages without depending on excalidraw.com. Make a drawing your own, with customizations like disabling editing.',
-  links: [
-    { label: 'Website', href: 'https://embedidraw.edlei.dev' },
-    { label: 'GitHub', href: 'https://github.com/leied/embedidraw' },
-  ],
-};
-
-
-export const resumeProjects = [
+export const featured: Project[] = [
   {
-    id: 'advanced-paper-reader',
-    name: 'Advanced Paper Reader',
-    icon: 'book',
-    illustration: {
-      src: '/images/projects/paper-reader.svg',
-      alt: 'A stack of papers branches into a citation graph and an audio player.',
-    },
-    headline: 'More ways to discover and understand research.',
-    description: 'A paper reading platform with a personalized discovery feed, citation graphs built from OpenAlex, podcast generation, and retrieval-augmented Q&A grounded in paper content.',
-    detail: 'Built on Cloudflare Workers with serverless PostgreSQL, rate limiting, and a Material 3 interface.',
-    tags: 'RESEARCH TOOLS · CLOUDFLARE · POSTGRESQL',
-    links: [{ label: 'Website', href: 'https://archypapers.edlei.dev' }],
-    privateSource: true,
+    id: 'embedidraw', name: 'Embedidraw',
+    description: 'I built a way to put an Excalidraw sketch on any web page. The author decides whether visitors can edit the drawing.',
+    detail: 'Web embeds · Excalidraw',
+    links: [['Visit site', 'https://embedidraw.edlei.dev'], ['GitHub', 'https://github.com/leied/embedidraw']],
   },
   {
-    id: 'qgen',
-    name: 'qgen',
-    icon: 'questions',
-    illustration: {
-      src: '/images/projects/qgen.svg',
-      alt: 'Source material becomes questions for review, then moves into a database with a rollback path.',
-    },
-    headline: 'From learning materials to question workflows.',
-    description: 'An AI console for generating questions from supplied materials, connecting to production databases, publishing questions, and benchmarking LLMs with defined pipelines.',
-    detail: 'Database snapshots, a recycle bin, audit logs, and administrator rollback help make the workflow easier to manage and recover.',
-    tags: 'AI TOOLING · DATABASES · LLM BENCHMARKING',
+    id: 'advanced-paper-reader', name: 'Advanced Paper Reader',
+    description: 'A research reader that lets you follow citations between papers, listen to audio summaries, and ask questions grounded in the text.',
+    detail: 'OpenAlex · Cloudflare Workers · PostgreSQL',
+    links: [['Visit site', 'https://archypapers.edlei.dev']],
+  },
+  {
+    id: 'qgen', name: 'qgen',
+    description: 'I built a workflow that turns course material into draft questions. Reviewers can inspect validation results, reject a draft, or approve it for publication.',
+    detail: 'AI evaluation · Human review · Database rollback',
     links: [],
-    privateSource: true,
   },
   {
-    id: 'dailycalsync',
-    name: 'DailyCalSync',
-    icon: 'calendar',
-    illustration: {
-      src: '/images/projects/dailycalsync.svg',
-      alt: 'Colored calendar events sync into matching checkboxes and footnotes in an Obsidian daily note.',
-    },
-    headline: 'Your calendar, at home in Obsidian.',
-    description: 'An Obsidian plugin that brings Google Calendar events into daily notes using OAuth 2.0 and a bring-your-own-key model, without a centralized server.',
-    detail: 'Choose calendars, preserve their colors, link event descriptions through footnotes, and control how multi-day events are marked complete.',
-    tags: 'OBSIDIAN · OAUTH 2.0 · PRIVACY',
-    links: [
-      { label: 'GitHub', href: 'https://github.com/leied/obcaldian' },
-      { label: 'Download', href: 'https://github.com/leied/obcaldian/releases/latest' },
-    ],
+    id: 'dailycalsync', name: 'DailyCalSync',
+    description: 'My Obsidian plugin syncs Google Calendar and iCalendar events into a daily note. It updates the schedule locally and leaves the rest of your writing alone.',
+    detail: 'Obsidian · OAuth 2.0 · iCalendar',
+    links: [['GitHub', 'https://github.com/leied/obcaldian'], ['Download', 'https://github.com/leied/obcaldian/releases/latest']],
   },
   {
-    id: 'midnight',
-    name: 'Midnight',
-    icon: 'moon',
-    illustration: {
-      src: '/images/projects/midnight.svg',
-      alt: 'A configuration file becomes a dark link-in-bio page with keyboard shortcuts for each link.',
-    },
-    headline: 'A small page for everything you make.',
-    description: 'A minimal, AMOLED link-in-bio page with a true-black background, automatic brand icons, and keyboard shortcuts for every link.',
-    detail: 'A single configuration file controls the page, from links to Markdown bios. The build produces one static HTML file with its styles and icons included, plus tactile hover and press feedback.',
-    tags: 'STATIC WEB · KEYBOARD NAVIGATION · UI DESIGN',
+    id: 'midnight', name: 'Midnight',
+    description: 'A link page built from one configuration file. The build packs the icons, styles, and keyboard shortcuts into a single HTML file.',
+    detail: 'Static sites · Keyboard navigation',
     links: [],
-    privateSource: true,
   },
-];
+]
 
-export const otherProjects = [
-  {
-    name: 'RedBlurer',
-    description: 'A browser extension that blurs images and videos, with controls for where and when to reveal them.',
-    links: [],
-    privateSource: true,
-  },
-  {
-    name: 'Bookmark Bot',
-    description: 'Save Discord messages to your DMs, with a link back to the original and controls to organize them.',
-    links: [{ label: 'GitHub', href: 'https://github.com/leied/bookmark-bot' }],
-  },
-  {
-    name: 'TransitCast',
-    description: 'Turn RSS feeds and research papers into a personal audio briefing, ready for offline listening.',
-    links: [
-      { label: 'Website', href: 'https://transitcast.edlei.dev' },
-      { label: 'GitHub', href: 'https://github.com/leied/transitcast' },
-    ],
-  },
-  {
-    name: 'cf-browser-mcp',
-    description: 'Give AI assistants browser tools for reading pages, taking snapshots, and crawling sites through Cloudflare.',
-    links: [{ label: 'Server', href: 'https://headless.mcp.edlei.dev' }],
-    privateSource: true,
-  },
-];
-
-export const skills = [
-  { label: 'Code', description: 'Python, TypeScript & the web' },
-  { label: 'Systems', description: 'Linux, networking & security' },
-  { label: 'Design', description: 'Usable privacy & thoughtful interfaces' },
-];
+export const other: Project[] = [
+  {id: 'redblurer', name: 'RedBlurer', description: 'Blur media and pause hidden videos until you choose to reveal them.', detail: 'Browser extension', links: []},
+  {id: 'bookmark-bot', name: 'Bookmark Bot', description: 'Save a Discord message and its attachments to your DMs, with a link back to the original.', detail: 'Discord', links: [['GitHub', 'https://github.com/leied/bookmark-bot']]},
+  {id: 'transitcast', name: 'TransitCast', description: 'Turn RSS feeds and papers into a personal audio briefing for offline listening.', detail: 'Audio', links: [['Visit site', 'https://transitcast.edlei.dev'], ['GitHub', 'https://github.com/leied/transitcast']]},
+  {id: 'cf-browser-mcp', name: 'cf-browser-mcp', description: 'Give an AI assistant a browser view of a page, from a screenshot to its accessibility tree.', detail: 'Cloudflare', links: [['Server', 'https://headless.mcp.edlei.dev']]},
+]
+export const projects = [...featured, ...other]
+export const scenes = ['exterior', 'studio', 'library', 'commons', 'study', 'observatory', 'workshop', 'research', 'mountains']
+export const rooms = ['Exterior', 'Drawing studio', 'Library', 'The Commons', 'Study', 'Observatory', 'Workshop', 'Seminar room', 'Rooftop']

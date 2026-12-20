@@ -5,7 +5,7 @@ Resume on `agent/tower-portfolio`. Read this file, then check the current diff a
 ## Milestones
 
 - [x] Back up the old site, study both reference clips and verify the public project descriptions against available local checkouts.
-- [ ] Prepare optimized artwork and locally served Manrope and IBM Plex Mono. Use the Commons image for qgen.
+- [x] Prepare optimized artwork and locally served Manrope and IBM Plex Mono. Use the Commons image for qgen.
 - [ ] Deliver the complete reading path as static HTML with direct links. Include a printable résumé, llms.txt, structured data, robots and a sitemap. Keep the mission statement unpublished until Edward supplies it. Only list research interests until there is public work to cite.
 - [ ] Build the native scroll journey. Start wide, approach a window and climb from studio to library. Use real perspective geometry, moving mist, gentle idle motion, and a fully usable still mode. Validate the first flight before adjusting later floors.
 - [ ] Finish the Commons, study, observatory, Everything Else, research and rooftop. Give every stop a keyboard-accessible shortcut. Keep the camera optional.
