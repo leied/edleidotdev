@@ -8,6 +8,19 @@ Edward explicitly rejected the previous design. Reuse only verified facts and li
 
 The current branch is a working static first pass with all nine stops, native scrolling, subtle idle drift, motion controls, direct navigation, a sample DailyCalSync note and résumé. It is not yet the 3D experience. Three.js is installed. Next implement the perspective flight in src/tower.ts, progressively mounted in #stage from src/main.ts. The lit window on the right facade near (1346, 614) of the 1672 × 940 exterior is a candidate entry point. Keep the existing HTML reading path for reduced motion and failed graphics initialization. Replace the temporary idle drift on enhanced devices. Test the exterior, studio and library before investing in more rooms. The remaining demos and release checks below are pending.
 
+## Approved camera sequence for the next prototype
+
+Build the studio-to-library ascent first, following the wide exterior approach and window entry. The visitor should feel like they are moving through one building.
+
+1. **Depart.** Fade the studio copy and pull back to reveal the room.
+2. **Rise.** Tilt the camera slightly upward as it climbs. Model the walls, window frames, ceiling beams and foreground furniture in 3D so nearby objects move faster than the distant mountains.
+3. **Cross the slab.** Let a concrete floor slab briefly fill the frame. Use that moment of natural occlusion to switch the room behind it.
+4. **Arrive.** Reveal the library from above the slab, glide toward the reading desk, then bring in the next project title and copy.
+
+Tie camera position, tilt and text visibility to native scroll progress. A visitor can stop halfway, reverse along the same path or jump directly to a floor. Keep inertia subtle and let it settle quickly. Idle drift must never advance the journey. Preserve the mountain horizon across windows while changing elevation and gradually shift the lighting from morning through sunset to midnight.
+
+Before extending the sequence, test slow scrolling, a rapid reversal at the slab, a pause halfway through, and a direct jump to the library on desktop and phone. Keep the still reading path available throughout.
+
 ## Milestones
 
 - [x] Back up the old site, study both reference clips and verify the public project descriptions against available local checkouts.
