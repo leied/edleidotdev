@@ -2,6 +2,12 @@
 
 Resume on `agent/tower-portfolio`. Read this file, then check the current diff and run `pnpm build`. The original site is preserved at commit `370b79d` and in a verified, external ZIP. Keep the archived design folder untouched. The owner's local design folder is in Projects/dropbox/20261219/tower-concept. PLAN.md has the storyboard, PROJECTS.md has local evidence, and daily-demo.html has real formatter output for sample events.
 
+## Checkpoint for the next session
+
+Edward explicitly rejected the previous design. Reuse only verified facts and links. Take visual direction exclusively from the approved tower artwork, the two film references and the new brief. Do not import prior layouts, motifs, typography or interactions.
+
+The current branch is a working static first pass with all nine stops, native scrolling, subtle idle drift, motion controls, direct navigation, a sample DailyCalSync note and résumé. It is not yet the 3D experience. Three.js is installed. Next implement the perspective flight in src/tower.ts, progressively mounted in #stage from src/main.ts. The lit window on the right facade near (1346, 614) of the 1672 × 940 exterior is a candidate entry point. Keep the existing HTML reading path for reduced motion and failed graphics initialization. Replace the temporary idle drift on enhanced devices. Test the exterior, studio and library before investing in more rooms. The remaining demos and release checks below are pending.
+
 ## Milestones
 
 - [x] Back up the old site, study both reference clips and verify the public project descriptions against available local checkouts.

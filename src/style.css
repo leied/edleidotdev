@@ -175,3 +175,9 @@ dialog h2{font-size:32px;letter-spacing:-.05em}
   .resume h3,.resume a{font-size:10pt}
   .resume article{margin:7px 0}
 }
+
+#sample iframe{display:block;width:100%;height:450px;border:0}
+section picture{overflow:hidden}
+.js:not(.still) section img{animation:drift 18s ease-in-out infinite alternate}
+@keyframes drift{to{transform:scale(1.025) translateX(-.3%)}}
+@media(prefers-reduced-motion:no-preference){html.js:not(.still){scroll-behavior:smooth}}

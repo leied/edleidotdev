@@ -1,3 +1,4 @@
+/// <reference types="vite/client" />
 const root = document.documentElement
 const floors = Array.from(document.querySelectorAll<HTMLElement>('main section'))
 const get = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T
@@ -39,27 +40,23 @@ for (const dialog of [demo, directory]) {
   })
 }
 
-let closeDemo: (()=>void) | undefined
-demo.addEventListener('close',()=>{
-  closeDemo?.()
-  get('sample').replaceChildren()
-})
-document.querySelectorAll<HTMLButtonElement>('[data-demo]').forEach(btn=>btn.onclick=async()=>{
-  const { openDemo } = await import('./demos')
-  closeDemo = openDemo(btn.dataset.demo!,get('sample'),get('demo-title'),paused)
+demo.addEventListener('close',()=>get('sample').replaceChildren())
+document.querySelector<HTMLButtonElement>('[data-demo]')!.onclick = () => {
+  get('demo-title').textContent = 'DailyCalSync'
+  const frame = document.createElement('iframe')
+  frame.src = import.meta.env.BASE_URL + 'daily-demo.html'
+  frame.title = 'Sample Obsidian daily note'
+  get('sample').replaceChildren(frame)
   demo.showModal()
-})
+}
 
-type View = { draw: (position:number, time:number)=>void, dispose: ()=>void }
-let view: View | undefined
-let loading = false
 let position = 0
 let frame = 0
-let lastDraw = 0
+
 function schedule() {
   if (!frame && !document.hidden) frame = requestAnimationFrame(update)
 }
-function update(time: number) {
+function update() {
   frame = 0
   const index = Math.max(0, floors.findLastIndex(el=>el.offsetTop <= scrollY+1))
   const el = floors[index]
@@ -68,40 +65,14 @@ function update(time: number) {
   if (Math.round(position) !== current) active(Math.round(position))
   root.style.setProperty('--progress',String(position / 8))
   root.classList.toggle('inside',position > .24 && position < 7.57)
-  if (view && !paused) {
-    lastDraw = time
-    view.draw(position, time / 1000)
-  }
 }
-function idle(time: number) {
-  if (!view || paused) return
-  if (!document.hidden && !demo.open && !directory.open && time - lastDraw > 45) schedule()
-  requestAnimationFrame(idle)
-}
-async function setMotion(stop: boolean) {
+
+// The native reading path remains available while the 3D flight is in development.
+function setMotion(stop: boolean) {
   paused = stop
   root.classList.toggle('still',paused)
   motion.setAttribute('aria-label',paused ? 'Enable motion' : 'Pause motion')
   motion.title = motion.getAttribute('aria-label')!
-  if (paused) {
-    view?.dispose()
-    view = undefined
-    root.classList.remove('immersive')
-  } else if (!loading && !view) {
-    loading = true
-    try {
-      const { createTower } = await import('./tower')
-      if (!paused) {
-        view = createTower(get('stage'),floors,schedule,()=>setMotion(true))
-        requestAnimationFrame(idle)
-      }
-    } catch {
-      motion.hidden = true
-    } finally {
-      loading = false
-    }
-  }
-  schedule()
 }
 motion.onclick = ()=>setMotion(!paused)
 reduced.onchange=()=>setMotion(reduced.matches)

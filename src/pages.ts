@@ -29,7 +29,7 @@ function copy(i: number, base: string) {
   const label = `<div class="eyebrow mono"><span>0${i}</span> / ${rooms[i]}</div>`
   if (p) return `${label}<h2>${p.name}</h2><p>${p.description}</p>
     <div class="tech">${p.detail}</div><div class="links">
-    <button class="demo-button js-only" data-demo="${p.id}">${icon('play')}Demo</button>${links(p)}</div>`
+    ${p.id === 'dailycalsync' ? `<button class="demo-button js-only" data-demo="${p.id}">${icon('play')}Demo</button>` : ''}${links(p)}</div>`
   if (i === 6) return `${label}<h2>Everything else</h2><div class="archive">${other.map(item => `
     <article id="${item.id}"><div><h3>${item.name}</h3>${links(item)}</div><p>${item.description}</p></article>`).join('')}</div>`
   if (i === 7) return `${label}<h2>Research<br>interests</h2><p>${me.research}</p>

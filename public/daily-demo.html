@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DailyCalSync · Sample daily note</title>
+<style>
+body{margin:0;color:var(--foreground,CanvasText);font:15px/1.55 var(--font-sans,system-ui)}
+main{max-width:720px;margin:auto}
+header{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
+small{font-size:13px;opacity:.8}
+button{cursor:pointer;padding:9px 14px;min-height:44px;font:inherit;background:transparent;border:1px solid var(--border,#888);color:inherit;border-radius:24px}
+section{background:var(--secondary,#eee);color:var(--secondary-foreground,#222);border-radius:var(--radius,14px);padding:16px}
+nav{font-size:13px;color:inherit;opacity:.8}
+article{padding:8px clamp(0px,5vw,48px);min-height:302px}
+h1,h2,p{margin:0}
+h1{font-size:26px;letter-spacing:-.03em}
+h2{font-size:19px;margin:14px 0 6px}
+.dailycalsync-calendar-heading{display:block;font-weight:600;margin-bottom:4px}
+.dailycalsync-calendar-label{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--chart-2,#6d62db);margin-right:8px}
+label{display:block;cursor:pointer;line-height:1.85}
+input{vertical-align:middle;margin:0 9px 2px 0;accent-color:var(--primary,#7358ce);width:16px;height:16px}
+label:has(:checked){text-decoration:line-through;opacity:.72}
+</style>
+<main>
+<header><div><strong>DailyCalSync</strong><br><small>Background sync · Sample data</small></div><button id="replay">↻ Replay</button></header>
+<section><nav>Daily notes &nbsp; / &nbsp; 20260514</nav>
+<article aria-live="polite"><h1>2026-05-14</h1>
+<h2>Calendar</h2>
+<span class="dailycalsync-calendar-heading"><span class="dailycalsync-calendar-label dailycalsync-calendar-m5ekw9"></span>University</span>
+<label><input type="checkbox">09:00-10:30 Design critique</label>
+<label><input type="checkbox">14:00-15:00 Study group</label>
+<h2>Notes</h2>
+<p>Bring the paper model to the studio.</p></article></section>
+<template id="empty"><h1>2026-05-14</h1>
+<h2>Calendar</h2>
+<em>(no events)</em>
+<h2>Notes</h2>
+<p>Bring the paper model to the studio.</p></template>
+<template id="filled"><h1>2026-05-14</h1>
+<h2>Calendar</h2>
+<span class="dailycalsync-calendar-heading"><span class="dailycalsync-calendar-label dailycalsync-calendar-m5ekw9"></span>University</span>
+<label><input type="checkbox">09:00-10:30 Design critique</label>
+<label><input type="checkbox">14:00-15:00 Study group</label>
+<h2>Notes</h2>
+<p>Bring the paper model to the studio.</p></template>
+</main>
+<script>
+const note=document.querySelector('article')
+const show=id=>note.replaceChildren(document.getElementById(id).content.cloneNode(true))
+let timer
+function replay(){
+ clearTimeout(timer)
+ show('empty')
+ timer=setTimeout(()=>show('filled'),1500)
+}
+document.querySelector('button').onclick=replay
+if(!matchMedia('(prefers-reduced-motion: reduce)').matches)replay()
+</script>
+</html>
