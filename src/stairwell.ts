@@ -25,7 +25,7 @@ function texture(w: number, h: number, draw: (ctx: CanvasRenderingContext2D) => 
 
 // Batch the static architecture. Bake face lighting, contact shadows and
 // grain in local coordinates so the entire flight takes one draw call.
-function structure(roof = false) {
+export function stairGeometry(roof = false) {
   const unit = new BoxGeometry()
   const points: number[] = [], colors: number[] = [], uvs: number[] = [], indices: number[] = []
   const { position, normal } = unit.attributes
@@ -51,10 +51,10 @@ function structure(roof = false) {
     beam(0, deck, z, 2040, 1, 1.8, '#211712')
   }
   for (const side of [-1, 1]) {
-    beam(745 * side, 48, 326, 810, 654, 96, '#52433c', 0, -0.8)
+    beam(745 * side, 48, 326, 810, rise, 96, '#52433c', 0, -0.8)
     beam(744 * side, deck - 34, stairZ, 408, 68, 424, '#795d4d')
     for (let i = 0; i < 28; i++) {
-      beam(side * (362 + i * 23), 48, 388, 12, 640, 30, i % 3 ? '#956244' : '#815438', 0, -1.15)
+      beam(side * (362 + i * 23), 48, 389, 12, rise, 30, i % 3 ? '#956244' : '#815438', 0, -1.15)
     }
     beam(339 * side, 0, 377, 22, 548, 80, '#211a17')
     beam(325 * side, 0, 419, 2, 494, 2, '#ffd294')
@@ -65,25 +65,29 @@ function structure(roof = false) {
   beam(0, 215, 397, 698, 20, 50, '#151315')
   beam(0, 204, 420, 657, 3, 3, '#ffc383')
   beam(0, 350, 910, 1980, 26, 740, '#291c14')
-  for (const z of [574, 943, 1210]) {
+  for (const z of [574, 943, 1205]) {
     beam(0, 328, z, 2010, 18, 30, '#151719')
     beam(0, 318, z, 1940, 2, 6, '#ffe1ac')
   }
   if (roof) {
-    // End the flight at the observation deck, with a lintel above the glass.
-    beam(970, 368, 1250, 78, 42, 1780, '#25252a')
+    // Leave the stair opening clear. The last tread meets the right landing.
+    beam(970, 368, 1250, 80, 42, 1780, '#25252a')
     beam(942, 344, 1250, 6, 4, 1780, '#ffbf78')
-    beam(0, 368, 1740, 1950, 42, 60, '#28282b')
-    beam(0, deck - 34, stairZ, 1080, 68, 424, '#795d4d')
+    beam(-22.5, 368, 1740, 1905, 42, 60, '#28282b')
   } else {
     // Cast stair stringers, deep oak nosings, recessed linear lighting.
+    const depth = run / count
+    const height = rise / count
+    // Stack the riser, nosing and cap edge to edge. Only the cap owns
+    // the walking surface, including where the last step meets the deck.
+    const riser = height - 10
     for (let i = 0; i < count; i++) {
-      const x = -run / 2 + (i + 0.5) * run / count
-      const y = deck + (i + 1) * rise / count
-      beam(x, y - 17, stairZ, 54, 34, 396, '#754933', 0, 1.7)
-      beam(x - 3, y - 5, stairZ, 60, 10, 402, '#ad7953')
-      beam(x - 6, y - 1, stairZ, 58, 2, 402, '#c49168')
-      beam(x - 28, y - 12, stairZ, 4, 3, 372, '#ffcd82')
+      const x = -run / 2 + (i + 0.5) * depth
+      const y = deck + (i + 1) * height
+      beam(x, y - 10 - riser / 2, stairZ, depth, riser, 396, '#754933', 0, 1.7)
+      beam(x - 3, y - 6, stairZ, depth + 6, 8, 402, '#ad7953')
+      beam(x - 4, y - 1, stairZ, depth + 8, 2, 402, '#c49168')
+      beam(x - depth / 2 - 2, y - 12, stairZ, 4, 3, 372, '#ffcd82')
     }
     for (const side of [-1, 1]) {
       const z = stairZ + side * 193
@@ -100,24 +104,31 @@ function structure(roof = false) {
   }
   // Floor-to-ceiling glazing. The continuous dark posts provide parallax
   // against the mountain horizon well beyond the stair.
-  for (let z = 380; z <= 2350; z += 196) {
-    beam(975, 65, z, 42, 642, 13, '#25262b')
-    beam(952, 65, z - 6, 4, 642, 2, '#a78d74')
+  for (let z = 576; z <= 2350; z += 196) {
+    beam(975, 65, z, 42, rise, 13, '#25262b')
+    beam(952, 65, z - 6, 4, rise, 2, '#a78d74')
   }
   for (const x of [-967, 967]) {
     beam(x, deck - 20, 1270, 52, 50, 1930, '#282729')
-    beam(x, 40, 1030, 105, 640, 390, '#665d55', 0, -0.84)
-    beam(x, 40, 834, 114, 640, 6, '#ffc988')
+    beam(x, 40, 1030, 105, rise, 390, '#665d55', 0, -0.84)
+    beam(x, 40, 832, 114, rise, 6, '#ffc988')
   }
-  for (let x = -1270; x < 1270; x += 216) beam(x, 65, 1740, 16, 640, 38, '#28282b')
+  for (let x = -1270; x < 1270; x += 216) beam(x, 65, 1740, 16, rise, 38, '#28282b')
   beam(0, deck - 14, 1740, 1960, 40, 42, '#241f1e')
-  beam(-960, 64, 1280, 42, 640, 1900, '#6d5a4a')
+  beam(-960, 64, 1280, 42, rise, 1900, '#6d5a4a')
   const geometry = new BufferGeometry()
   geometry.setIndex(indices)
   geometry.setAttribute('position', new Float32BufferAttribute(points, 3))
   geometry.setAttribute('color', new Float32BufferAttribute(colors, 3))
   geometry.setAttribute('uv', new Float32BufferAttribute(uvs, 2))
   unit.dispose()
+  return geometry
+}
+
+export function stairwell() {
+  const group = new Group()
+  const flight = stairGeometry()
+  const roof = stairGeometry(true)
   const grain = texture(256, 256, (ctx) => {
     ctx.fillStyle = '#ededed'
     ctx.fillRect(0, 0, 256, 256)
@@ -127,12 +138,6 @@ function structure(roof = false) {
     }
   })
   grain.wrapS = grain.wrapT = RepeatWrapping
-  return new Mesh(geometry, new MeshBasicMaterial({ vertexColors: true, map: grain }))
-}
-
-export function stairwell() {
-  const group = new Group()
-  const flight = structure()
   const view = new Texture()
   view.colorSpace = SRGBColorSpace
   const glass = new MeshBasicMaterial({ color: '#eadad1' })
@@ -157,10 +162,8 @@ export function stairwell() {
     const i = index + 1
     const floor = new Group()
     floor.position.y = (i - 1) * rise
-    const frame = i === rooms.length - 1 ? structure(true) : flight.clone()
-    if (frame.material === flight.material) frame.material = flight.material.clone()
-    frame.material.color.copy(daylight[i])
-    floor.add(frame)
+    const finish = new MeshBasicMaterial({ vertexColors: true, map: grain, color: daylight[i] })
+    floor.add(new Mesh(i === rooms.length - 1 ? roof : flight, finish))
     const sign = texture(512, 512, (c) => {
       c.fillStyle = '#222021'
       c.fillRect(0, 0, 512, 512)
@@ -179,7 +182,6 @@ export function stairwell() {
     group.add(floor)
     return floor
   })
-  flight.material.dispose()
   return {
     group,
     update(level: number) {

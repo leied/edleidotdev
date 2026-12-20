@@ -15,7 +15,7 @@ export function createTower(
   renderer.autoClear = false
   const canvas = renderer.domElement
   stage.append(canvas)
-  const camera = new PerspectiveCamera(30, 1, 0.5, 4000)
+  const camera = new PerspectiveCamera(30, 1, 2, 4000)
   const paints = materials()
   const building = new Scene()
   let stairs: ReturnType<typeof stairwell> | undefined
@@ -128,6 +128,7 @@ export function createTower(
     const driftX = 11 * x + 7 * Math.sin(time * 0.4)
     const driftY = 5 * y + 3.5 * Math.cos(time * 0.48)
     // Off-axis framing keeps architectural lines straight on narrow screens.
+    camera.near = 2
     lens(mix(h, Math.min(600, 970 / aspect), t), (startX - 480) * (1 - aim), (startY - 270) * (1 - aim))
     const behind = distance / 1000
     camera.position.set(
@@ -164,6 +165,9 @@ export function createTower(
     const target = i === 8 ? -0.22 : i === 6 ? 0.1 : i === 5 ? 0.36 : 0.23
     const offset = Math.max(0, 930 - view * aspect) * target
     const wide = Math.min(1680, 1970 / aspect)
+    // Only the exterior pass flies close to the window. Give the long
+    // interior sightlines more depth precision for trim and distant rails.
+    camera.near = 32
     lens(mix(view, wide, pull), offset * (1 - pull) * (1 - entry))
     const side = run / 2 + 132
     const lateral = -side * (ease(0.05, 0.23, t) + ease(0.77, 0.95, t) - 2 * walking)

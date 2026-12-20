@@ -170,18 +170,19 @@ export function exterior(map: Texture, { glow }: Materials) {
     },
     (x, y) => x > 731 && x <= 821 && y > 324 && y <= 374,
   )
-  const glass = surface(scene, map, [731, 821], [324, 374], () => 0)
+  // Recess the glass behind the steel mullions, whose front faces are at z=0.
+  const glass = surface(scene, map, [731, 821], [324, 374], () => -1)
   glass.transparent = true
   glass.depthWrite = false
   // Window reveals and projecting steel frame. Fly between the middle pair.
   for (const x of [731, 747, 764, 795, 813, 821]) {
     const edge = x === 731 || x === 821
     box(scene, x - 480, -79, -2, edge ? 4 : 1.45, 52, edge ? 12 : 4, '#191513')
-    box(scene, x - 479.45, -79, 0.14, 0.2, 52, 0.2, '#936447')
+    box(scene, x - 479.45, -79, edge ? 4.1 : 0.1, 0.2, 45, 0.2, '#936447')
   }
   for (const y of [-55, -103]) {
     box(scene, 296, y, -3, 92, 3, 12, '#191614')
-    box(scene, 296, y + 1.3, 3, 92, 0.26, 0.25, '#6f5543')
+    box(scene, 296, y + 1.3, 3.125, 86, 0.26, 0.25, '#6f5543')
   }
   const lamp = light(scene, glow, '#ff4016', 18, 18)
   lamp.position.set(...project(774, 18, 4))
@@ -231,14 +232,14 @@ export function room(index: number, map: Texture, { glow, concrete }: Materials)
   if (!roof) {
     // The side reveals and timber lintel enter frame as the camera pulls back.
     for (const side of [-1, 1]) {
-      box(scene, side * 438, 0, 225, 76, 720, 190, '#292521', concrete)
-      box(scene, side * 382, 0, 285, 12, 700, 75, '#141213')
-      box(scene, side * 376, 0, 323, 1, 700, 1, '#996846')
+      box(scene, side * 438, 0, 225, 76, 600, 190, '#292521', concrete)
+      box(scene, side * 382, 0, 285, 12, 600, 75, '#141213')
+      box(scene, side * 376, 0, 323, 1, 600, 1, '#996846')
     }
     box(scene, 0, 292, 134, 1200, 44, 300, '#3e352e', concrete)
-    box(scene, 0, -285, 120, 1200, 108, 260, '#302721', concrete)
+    box(scene, 0, -278.5, 120, 1200, 95, 260, '#302721', concrete)
     box(scene, 0, 266, 247, 1100, 26, 60, '#1f1917')
-    box(scene, 0, 253, 275, 1100, 2, 3, '#ffbd72')
+    box(scene, 0, 252, 275, 1100, 2, 3, '#ffbd72')
     const warm = light(scene, glow, '#ff7e23', 1080, 78)
     warm.position.set(0, 252, 281)
     warm.material.opacity = 0.48
