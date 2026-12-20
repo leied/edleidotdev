@@ -11,7 +11,7 @@ export function setupInput(main: HTMLElement, floors: HTMLElement[]) {
     if (!swipe || touching || drag || document.querySelector('dialog[open]')) return
     swipe = false
     if (Math.abs(scrollY - startScroll) < 5) return
-    if (!document.documentElement.classList.contains('immersive') || (visualViewport?.scale ?? 1) > 1)
+    if (!document.documentElement.classList.contains('moving') || (visualViewport?.scale ?? 1) > 1)
       return
     // If a swipe stopped in the gap between titles, reveal the nearer room.
     const next = floors.find((floor) => floor.offsetTop > scrollY)

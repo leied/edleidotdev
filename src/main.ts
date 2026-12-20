@@ -16,8 +16,7 @@ let lite =
   !!connection?.saveData ||
   ['slow-2g', '2g', '3g'].includes(connection?.effectiveType ?? '') ||
   (connection?.downlink ?? Infinity) < 1.5
-let paused = reduced.matches || lite
-let manual = false
+let paused = reduced.matches
 root.classList.toggle('lite', lite)
 const images = floors.map((el) => el.querySelector<HTMLImageElement>('picture > img')!)
 
@@ -27,7 +26,39 @@ function requestScene(i: number) {
   const width = lite || innerWidth <= 760 ? 960 : 1672
   img.src = import.meta.env.BASE_URL + 'scenes/' + floors[i].dataset.scene + '-' + width + '.webp'
 }
+for (const img of images) {
+  const reveal = () => img.classList.add('loaded')
+  if (img.complete && img.naturalWidth) reveal()
+  img.addEventListener('load', reveal)
+  img.addEventListener('error', () => img.classList.remove('loaded'))
+}
 let current = -1
+
+// Skip intermediate downloads during a long native anchor scroll. Resume
+// normal loading on arrival or when the visitor interrupts the scroll.
+let destination = -1
+let travelTimer = 0
+function endTravel() {
+  if (destination < 0) return
+  destination = -1
+  clearTimeout(travelTimer)
+  schedule()
+}
+document.addEventListener('click', (event) => {
+  const link = (event.target as Element).closest<HTMLAnchorElement>('a[href^="#"]')
+  if (!link || event.defaultPrevented || event.metaKey || event.ctrlKey || event.shiftKey) return
+  const target = document.getElementById(link.hash.slice(1))?.closest('section')
+  endTravel()
+  if (!target) return
+  const i = floors.indexOf(target)
+  if (i < 0 || Math.abs(i - current) <= 1) return
+  destination = i
+  requestScene(i)
+  travelTimer = window.setTimeout(endTravel, 2000)
+})
+for (const type of ['pointerdown', 'wheel', 'keydown', 'scrollend']) {
+  window.addEventListener(type, endTravel, { passive: true })
+}
 
 root.classList.add('js')
 const clock = new Intl.DateTimeFormat('en-US', {
@@ -127,7 +158,7 @@ document.querySelectorAll<HTMLButtonElement>('[data-demo]').forEach((button) => 
 let position = 0
 let frame = 0
 let tower: ReturnType<typeof import('./tower').createTower> | undefined
-let loading = false
+let upgradeStarted = false
 let immersive = false
 const copies = floors.map((el) => el.querySelector<HTMLElement>('.copy')!)
 function schedule() {
@@ -136,8 +167,26 @@ function schedule() {
 function showStage(visible: boolean) {
   if (visible === immersive) return
   immersive = visible
+  if (!visible && !paused) movePosters()
   root.classList.toggle('immersive', visible)
-  schedule()
+}
+// The same scroll position drives either renderer. Keep the lightweight
+// camera running until all textures needed for this frame are on the GPU.
+const pictures = images.map((img) => img.parentElement!)
+const clamp = (value: number) => Math.min(1, Math.max(0, value))
+function movePosters() {
+  const index = Math.floor(position)
+  const fraction = position - index
+  pictures.forEach((picture, i) => {
+    const active = i === index || (i === index + 1 && fraction > 0)
+    picture.classList.toggle('in-frame', active)
+    if (!active) return
+    const delta = position - i
+    const tilt = delta * 5
+    const zoom = i === 0 ? 1 + Math.min(fraction, 0.64) ** 2 * 3 : 1.12 - 0.1 * Math.abs(delta)
+    picture.style.transform = `perspective(110vh) translateY(${delta * 7}%) rotateX(${tilt}deg) scale(${zoom})`
+    picture.style.opacity = String(i === index ? 1 : clamp((fraction - 0.32) / 0.32))
+  })
 }
 function update() {
   frame = 0
@@ -149,18 +198,21 @@ function update() {
   const fraction = Math.max(0, 1 - (el.offsetTop + el.offsetHeight - scrollY) / innerHeight)
   position = Math.min(8, index + fraction)
   // Limit fetches to the visible floor and the one being entered.
-  requestScene(index)
-  if (fraction > 0) requestScene(index + 1)
+  if (destination < 0) {
+    requestScene(index)
+    if (fraction > 0) requestScene(index + 1)
+  } else if (Math.abs(position - destination) < 0.01) endTravel()
   if (Math.round(position) !== current) active(Math.round(position))
   root.style.setProperty('--progress', String(position / 8))
-  const shade = Math.min(1, (position - 0.17) / 0.17, (7.65 - position) / 0.15)
+  const shade = Math.min(1, (position - 0.17) / 0.17, (7.78 - position) / 0.2)
   get('stage').style.setProperty('--shade', String(Math.max(0, shade)))
   root.classList.toggle('approaching', position > 0.07)
-  root.classList.toggle('roof', position >= 7.5)
+  root.classList.toggle('roof', position >= 7.63)
   root.classList.toggle('workshop', current === 6)
-  root.classList.toggle('inside', position > 0.265 && position < 7.5)
+  root.classList.toggle('inside', position > 0.265 && position < 7.63)
   tower?.(position, !paused)
-  if (!immersive) return
+  if (paused) return
+  if (!immersive) movePosters()
   copies.forEach((copy, i) => {
     const distance = Math.abs(position - i)
     const visible = Math.min(1, Math.max(0, ((i === 0 ? 0.24 : 0.36) - distance) / (i === 0 ? 0.13 : 0.18)))
@@ -170,34 +222,52 @@ function update() {
   })
 }
 function fallback() {
-  setMotion(true)
-  motion.hidden = true
+  tower?.(position, false)
+  tower = undefined
+  showStage(false)
 }
-async function setMotion(stop: boolean) {
-  paused = stop || motion.hidden
+
+async function enhance() {
+  if (upgradeStarted || paused || connection?.saveData) return
+  upgradeStarted = true
+  // Give the current floor first use of the connection. A slow response
+  // changes the image budget, never the visitor's motion preference.
+  const first = images[current]
+  await first.decode().catch(() => {})
+  if (performance.now() > 2500) {
+    lite = true
+    root.classList.add('lite')
+  }
+  if (paused) {
+    upgradeStarted = false
+    return
+  }
+  try {
+    const { createTower } = await import('./tower')
+    if (paused) {
+      upgradeStarted = false
+      return
+    }
+    tower = createTower(get('stage'), images, showStage, fallback)
+    schedule()
+  } catch {
+    fallback()
+  }
+}
+
+function setMotion(stop: boolean) {
+  paused = stop
   root.classList.toggle('still', paused)
+  root.classList.toggle('moving', !paused)
   motion.setAttribute('aria-label', paused ? 'Enable motion' : 'Pause motion')
   motion.title = motion.getAttribute('aria-label')!
   if (paused) tower?.(position, false)
-  else if (!tower && !loading) {
-    loading = true
-    try {
-      const { createTower } = await import('./tower')
-      tower = createTower(get('stage'), images, showStage, fallback)
-    } catch {
-      fallback()
-    }
-  }
-  schedule()
+  if (frame) cancelAnimationFrame(frame)
+  update()
+  if (!paused) void enhance()
 }
-motion.onclick = () => {
-  manual = true
-  void setMotion(!paused)
-}
-reduced.onchange = () => {
-  manual = true
-  void setMotion(reduced.matches || lite)
-}
+motion.onclick = () => setMotion(!paused)
+reduced.onchange = () => setMotion(reduced.matches)
 setupInput(document.querySelector('main')!, floors)
 window.addEventListener('scroll', schedule, { passive: true })
 window.addEventListener('resize', schedule)
@@ -214,7 +284,7 @@ document.addEventListener('focusin', (e) => {
   const target = e.target as HTMLElement
   const section = target.closest('section')
   if (
-    immersive &&
+    !paused &&
     section &&
     target !== section &&
     (section !== floors[current] || Math.abs(position - current) > 0.18)
@@ -222,25 +292,4 @@ document.addEventListener('focusin', (e) => {
     section.scrollIntoView({ behavior: 'instant' })
   }
 })
-schedule()
-
-// Paint the reading path before fetching Three.js. Poster latency also covers
-// browsers without network hints. An explicit motion choice always wins.
-async function enhance() {
-  if (paused) return setMotion(true)
-  await images[0].decode().catch(() => {})
-  if (manual) return
-  if (performance.now() > 2500) {
-    lite = true
-    root.classList.add('lite')
-    return setMotion(true)
-  }
-  if (innerWidth > 960 && scrollY < innerHeight)
-    images[0].src = import.meta.env.BASE_URL + 'scenes/exterior-1672.webp'
-  const start = () => {
-    if (!manual) void setMotion(false)
-  }
-  if (window.requestIdleCallback) window.requestIdleCallback(start, { timeout: 1000 })
-  else setTimeout(start, 100)
-}
-void enhance()
+setMotion(paused)

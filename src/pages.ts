@@ -38,7 +38,7 @@ function copy(i: number, base: string) {
     <div class="links">${contact}<a href="${base}resume/">Résumé ${arrow}</a></div>`
 }
 
-export function portfolio(base: string) {
+export function portfolio(base: string, previews: string[]) {
   return `<a href="#embedidraw" class="skip">Skip to work</a>
     <div id="stage" aria-hidden="true"></div>
     <header>
@@ -49,7 +49,7 @@ export function portfolio(base: string) {
     </header>
     <main>${scenes.map((scene,i)=>`
       <section id="${ids[i]}" data-scene="${scene}" tabindex="-1">
-        <picture aria-hidden="true">
+        <picture aria-hidden="true" style="--preview:url('${previews[i]}')">
           ${i ? `<img alt="" decoding="async">
           <noscript><img alt="" src="/scenes/${scene}-960.webp" loading="lazy"></noscript>`
           : '<img alt="" src="/scenes/exterior-960.webp" fetchpriority="high">'}

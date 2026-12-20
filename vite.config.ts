@@ -1,10 +1,20 @@
 import { defineConfig } from 'vite'
-import { profile, projects } from './src/content'
+import sharp from 'sharp'
+import { profile, projects, scenes } from './src/content'
 import { portfolio, resume } from './src/pages'
 
 const url = new URL(process.env.SITE_URL || 'https://edlei.dev/')
 if (!url.pathname.endsWith('/')) url.pathname += '/'
 const base = url.pathname
+// Tiny stills travel inside the HTML, so even a deep link has scenery before
+// any additional request finishes. Generate them once per build/dev session.
+const previews = Promise.all(scenes.map(async (scene, i) => {
+  const data = await sharp(`public/scenes/${scene}-960.webp`)
+    .resize(i ? 48 : 240)
+    .webp({ quality: i ? 24 : 42 })
+    .toBuffer()
+  return 'data:image/webp;base64,' + data.toString('base64')
+}))
 const { name, role, email, github, bio, skills, research, mission } = profile
 const canonical = url.href
 const summary = [bio, mission, research].filter(Boolean).join(' ')
@@ -67,7 +77,7 @@ export default defineConfig({
       name: 'portfolio',
       transformIndexHtml: {
         order: 'pre',
-        handler(html, context) {
+        async handler(html, context) {
           const cv = context.path.includes('/resume/')
           const title = `${name} — ${role}${cv ? ' | Résumé' : ''}`
           return html
@@ -84,7 +94,7 @@ export default defineConfig({
         <script type="application/ld+json">${JSON.stringify(schema).replaceAll('<', '\\u003c')}</script>
       `,
             )
-            .replace('<!-- tower -->', cv ? resume(base) : portfolio(base))
+            .replace('<!-- tower -->', cv ? resume(base) : portfolio(base, await previews))
         },
       },
       generateBundle() {

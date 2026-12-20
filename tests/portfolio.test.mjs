@@ -2,6 +2,8 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import test from 'node:test'
+import { gzipSync } from 'node:zlib'
+import sharp from 'sharp'
 
 const read = (name) => readFileSync(new URL('../dist/' + name, import.meta.url), 'utf8')
 const home = read('index.html')
@@ -46,4 +48,17 @@ test('only the small exterior image is requested by initial markup', () => {
   assert.doesNotMatch(markup, /<link rel="stylesheet"|<(?:link|script)[^>]+assets\/(?:tower|demos)-/)
   const posters = [...markup.matchAll(/<img [^>]*src="([^"]+)"/g)].map((match) => match[1])
   assert.deepEqual(posters, [base + 'scenes/exterior-960.webp'])
+})
+
+test('each floor has a usable first frame in the initial HTML', async () => {
+  const floors = [...home.matchAll(/<section [^>]*data-scene="([^"]+)"[^>]*>(.+?)<\/section>/gs)]
+  assert.equal(floors.length, 9)
+  for (const [, name, markup] of floors) {
+    const encoded = markup.match(/--preview:url\(['"]?data:image\/webp;base64,([\w+/=]+)/)?.[1]
+    assert.ok(encoded, name)
+    const preview = await sharp(Buffer.from(encoded, 'base64')).metadata()
+    assert.equal(preview.format, 'webp')
+    assert.ok(preview.width >= (name === 'exterior' ? 200 : 40))
+  }
+  assert.ok(gzipSync(home).length < 16 * 1024, 'keep first paint under 16 KiB gzipped')
 })

@@ -140,8 +140,9 @@ function atmosphere(scene: Scene, glow: Texture, outside: boolean) {
   })
   return (time: number) => {
     mist.forEach((m, i) => {
-      m.position.x = ((i * 131) % 740) - 370 + (outside ? 68 : 13) * Math.sin(time * 0.12 + i)
-      m.material.opacity = (outside ? 0.085 : 0.28) * (0.7 + 0.3 * Math.cos(time * 0.57 + i))
+      m.position.x = ((i * 131) % 740) - 370 + (outside ? 88 : 22) * Math.sin(time * 0.21 + i)
+      if (!outside) m.position.y = 160 - i * 15 + 18 * Math.sin(time * 0.34 + i * 3)
+      m.material.opacity = (outside ? 0.12 : 0.48) * (0.7 + 0.3 * Math.cos(time * 0.78 + i))
     })
   }
 }

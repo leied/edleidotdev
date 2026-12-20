@@ -1,4 +1,4 @@
-import { MathUtils, Mesh, PerspectiveCamera, Texture, WebGLRenderer, SRGBColorSpace } from 'three'
+import { LinearFilter, MathUtils, Mesh, PerspectiveCamera, Texture, WebGLRenderer, SRGBColorSpace } from 'three'
 import { rooms } from './content'
 import { exterior, floorSlab, materials, room } from './architecture'
 
@@ -39,7 +39,18 @@ export function createTower(
   function build(i: number) {
     const map = new Texture(images[i])
     map.colorSpace = SRGBColorSpace
+    // The DOM poster can be much larger than its source, especially on tall
+    // screens. Three sizes mip chains from the layout width but allocates
+    // storage from naturalWidth. These close-up shots only need level zero.
+    map.generateMipmaps = false
+    map.minFilter = LinearFilter
     map.needsUpdate = true
+    renderer.initTexture(map)
+    const gl = renderer.getContext()
+    if (gl.getError() !== gl.NO_ERROR) {
+      map.dispose()
+      throw new Error('Scene texture upload failed')
+    }
     const model = i ? room(i, map, paints) : exterior(map, paints)
     return { ...model, map, src: images[i].currentSrc }
   }
@@ -97,8 +108,8 @@ export function createTower(
     const t = ease(0.095, 0.875, position)
     const aim = ease(0.08, 0.51, position)
     const distance = 1000 * Math.pow(0.007, t)
-    const driftX = 11 * x + 2 * Math.sin(time * 0.22)
-    const driftY = 5 * y + 1.3 * Math.cos(time * 0.25)
+    const driftX = 11 * x + 7 * Math.sin(time * 0.4)
+    const driftY = 5 * y + 3.5 * Math.cos(time * 0.48)
     // Off-axis framing keeps architectural lines straight on narrow screens.
     lens(mix(h, Math.min(600, 970 / aspect), t), (startX - 480) * (1 - aim), (startY - 270) * (1 - aim))
     const behind = distance / 1000
@@ -108,8 +119,10 @@ export function createTower(
       distance,
     )
     if (position < 0.26) {
-      entry.style.left = ((779 - startX - driftX) / w + 0.5) * 100 + '%'
-      entry.style.top = ((349 - startY - driftY) / h + 0.5) * 100 + '%'
+      // Keep the hit target steady while the glow follows the moving bay.
+      entry.style.left = ((779 - startX) / w + 0.5) * 100 + '%'
+      entry.style.top = ((349 - startY) / h + 0.5) * 100 + '%'
+      entry.style.setProperty('--drift', `${(-driftX * width) / w}px ${(-driftY * height) / h}px`)
     }
     camera.rotation.set(0, 0, -0.024 * Math.sin(t * Math.PI))
     model.animate(time, distance)
@@ -130,8 +143,8 @@ export function createTower(
     const offset = Math.max(0, 930 - view * aspect) * target
     lens(view, offset * (1 - pull))
     camera.position.set(
-      x * 18 + 3 * Math.sin(time * 0.32),
-      shift - y * 10 + 2 * Math.sin(time * 0.29),
+      x * 18 + 8 * Math.sin(time * 0.39),
+      shift - y * 10 + 4 * Math.sin(time * 0.47),
       mix(932, 1050, pull),
     )
     camera.rotation.set(0.055 * pull * (1 - 2 * travel), 0.006 * x, 0.012 * side * Math.sin(pull * Math.PI))
@@ -152,7 +165,7 @@ export function createTower(
       schedule()
       return
     }
-    const dt = Math.min(0.06, (now - last) / 1000)
+    const dt = Math.min(0.12, (now - last) / 1000)
     last = now
     time += dt
     const distance = Math.abs(target - position)
@@ -183,8 +196,8 @@ export function createTower(
     const front = cache.get(0),
       inside = cache.get(Math.max(1, nearest))
     if ((outside && !front) || (showRoom && !inside)) {
-      if ((outside && failed.has(0)) || (showRoom && failed.has(Math.max(1, nearest)))) fail()
-      else ready(false)
+      ready(false)
+      if (position !== target) schedule()
       return
     }
     renderer.clear()
