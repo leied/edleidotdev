@@ -6,7 +6,11 @@ Resume on `agent/tower-portfolio`. Read this file, then check the current diff a
 
 Edward explicitly rejected the previous design. Reuse only verified facts and links. Take visual direction exclusively from the approved tower artwork, the two film references and the new brief. Do not import prior layouts, motifs, typography or interactions.
 
-The current branch is a working static first pass with all nine stops, native scrolling, subtle idle drift, motion controls, direct navigation, a sample DailyCalSync note and résumé. It is not yet the 3D experience. Three.js is installed. Next implement the perspective flight in src/tower.ts, progressively mounted in #stage from src/main.ts. The lit window on the right facade near (1346, 614) of the 1672 × 940 exterior is a candidate entry point. Keep the existing HTML reading path for reduced motion and failed graphics initialization. Replace the temporary idle drift on enhanced devices. Test the exterior, studio and library before investing in more rooms. The remaining demos and release checks below are pending.
+The 3D flight is implemented on all nine stops. `src/architecture.ts` projects the approved scene artwork onto depth meshes and adds the steel portal, illuminated slab, beams and atmospheric effects. `src/tower.ts` controls the perspective camera and keeps only adjacent scenes in the GPU cache. The camera is designed for this scroll path. Rooms use projected artwork and modeled foreground geometry, so they cannot be explored freely.
+
+The HTML path works independently. Motion is optional and the floor index has a miniature cutaway on larger screens. Keep the copy, links, anchors and keyboard navigation usable if the canvas fails. The DailyCalSync sample is available. The other product demonstrations are still pending.
+
+Desktop and mobile Chromium emulation covered entry, slow scrolling, a rapid reversal, stopping midway, keyboard selection, direct links, pause and resume, reduced motion, WebGL failure, disabled JavaScript, nested paths and résumé printing. Review frame rate and touch interaction on physical devices before release.
 
 ## Approved camera sequence for the next prototype
 
@@ -26,8 +30,8 @@ Before extending the sequence, test slow scrolling, a rapid reversal at the slab
 - [x] Back up the old site, study both reference clips and verify the public project descriptions against available local checkouts.
 - [x] Prepare optimized artwork and locally served Manrope and IBM Plex Mono. Use the Commons image for qgen.
 - [x] Deliver the complete reading path as static HTML with direct links. Include a printable résumé, llms.txt, structured data, robots and a sitemap. Keep the mission statement unpublished until Edward supplies it. Only list research interests until there is public work to cite.
-- [ ] Build the native scroll journey. Start wide, approach a window and climb from studio to library. Use real perspective geometry, moving mist, gentle idle motion, and a fully usable still mode. Validate the first flight before adjusting later floors.
-- [ ] Finish the Commons, study, observatory, Everything Else, research and rooftop. Give every stop a keyboard-accessible shortcut. Keep the camera optional.
+- [x] Build the native scroll journey. Start wide, approach a window and climb from studio to library. Use real perspective geometry, moving mist, gentle idle motion, and a fully usable still mode. Validate the first flight before adjusting later floors.
+- [x] Finish the Commons, study, observatory, Everything Else, research and rooftop. Give every stop a keyboard-accessible shortcut. Keep the camera optional.
 - [ ] Add short product demonstrations with sample data. DailyCalSync simply fills the calendar section of an Obsidian note in the background. Do not simulate a calendar editor. Verify Embedidraw and TransitCast before making claims beyond the public site.
 - [ ] Test desktop and phone framing, contrast, keyboard navigation, reduced motion, WebGL failure, JavaScript off, direct hashes, print and nested paths. Validate Cloudflare without publishing and open a feature PR.
 

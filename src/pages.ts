@@ -54,18 +54,25 @@ export function portfolio(base: string) {
           <img alt="" src="/scenes/${scene}-1672.webp" ${i?'loading="lazy"':'fetchpriority="high"'}>
         </picture>
         <div class="copy">${copy(i, base)}</div>
+        ${i===0?`<a id="entry" href="#embedidraw" aria-label="Enter the drawing studio"><span>Drawing studio ${arrow}</span></a>`:''}
       </section>`).join('')}</main>
     <footer>
       <a id="next" href="#embedidraw"><span class="circle">${icon('down')}</span><span>Scroll to enter</span></a>
       <div class="tools js-only">
-        <button data-index class="index" aria-label="Floor index">${icon('layers')}<span class="mono" id="floor">00</span><span class="track"><span></span></span><span class="mono">08</span></button>
+        <button data-index class="index" aria-label="Floor index" title="Floor index">${icon('layers')}<span class="mono" id="floor">00</span><span class="track"><span></span></span><span class="mono">08</span></button>
         <button class="circle" id="motion" aria-label="Pause motion">${icon('pause')}${icon('play')}</button>
       </div>
     </footer>
     <dialog id="directory" aria-labelledby="floor-title">
+      <div class="model" aria-hidden="true">
+        ${scenes.map((scene,i)=>`<span class="level" style="--floor:${i};--photo:url('/scenes/${scene}-960.webp')">
+          <span class="block"><i></i></span></span>`).join('')}
+      </div>
+      <div class="directory-list">
       <div class="dialog-top"><h2 id="floor-title">Floor index</h2><button aria-label="Close" data-close>${icon('close')}</button></div>
       ${ids.map((id,i)=>`<a href="#${id}"><small class="mono">0${i}</small>${names[i]}${arrow}</a>`).join('')}
       <a href="${base}resume/">Résumé${arrow}</a>
+      </div>
     </dialog>
     <dialog id="demo" aria-labelledby="demo-title">
       <div class="dialog-top"><h2 id="demo-title"></h2><button aria-label="Close" data-close>${icon('close')}</button></div>
