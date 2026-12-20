@@ -8,7 +8,7 @@ Edward explicitly rejected the previous design. Reuse only verified facts and li
 
 The 3D flight is implemented on all nine stops. `src/architecture.ts` projects the approved scene artwork onto depth meshes and adds the steel portal, illuminated slab, beams and atmospheric effects. `src/tower.ts` controls the perspective camera and keeps only adjacent scenes in the GPU cache. The camera is designed for this scroll path. Rooms use projected artwork and modeled foreground geometry, so they cannot be explored freely.
 
-The HTML path works independently. Motion is optional and the floor index has a miniature cutaway on larger screens. Keep the copy, links, anchors and keyboard navigation usable if the canvas fails. The DailyCalSync sample is available. The other product demonstrations are still pending.
+The HTML path works independently. Motion is optional and the floor index has a miniature cutaway on larger screens. Keep the copy, links, anchors and keyboard navigation usable if the canvas fails. Each featured floor has a short summary and an interactive sample. The Demos menu cycles through all five projects. Keep product links separate from these local simulations.
 
 Desktop and mobile Chromium emulation covered entry, slow scrolling, a rapid reversal, stopping midway, keyboard selection, direct links, pause and resume, reduced motion, WebGL failure, disabled JavaScript, nested paths and résumé printing. Review frame rate and touch interaction on physical devices before release.
 
@@ -32,7 +32,7 @@ Before extending the sequence, test slow scrolling, a rapid reversal at the slab
 - [x] Deliver the complete reading path as static HTML with direct links. Include a printable résumé, llms.txt, structured data, robots and a sitemap. Keep the mission statement unpublished until Edward supplies it. Only list research interests until there is public work to cite.
 - [x] Build the native scroll journey. Start wide, approach a window and climb from studio to library. Use real perspective geometry, moving mist, gentle idle motion, and a fully usable still mode. Validate the first flight before adjusting later floors.
 - [x] Finish the Commons, study, observatory, Everything Else, research and rooftop. Give every stop a keyboard-accessible shortcut. Keep the camera optional.
-- [ ] Add short product demonstrations with sample data. DailyCalSync simply fills the calendar section of an Obsidian note in the background. Do not simulate a calendar editor. Verify Embedidraw and TransitCast before making claims beyond the public site.
+- [x] Add short local demonstrations for all five featured projects. DailyCalSync fills the calendar section of an Obsidian note in the background.
 - [ ] Test desktop and phone framing, contrast, keyboard navigation, reduced motion, WebGL failure, JavaScript off, direct hashes, print and nested paths. Validate Cloudflare without publishing and open a feature PR.
 
 ## Review before release

@@ -1,0 +1,59 @@
+nav button{font-weight:inherit;letter-spacing:-.025em}
+.demo-index{font-weight:650;margin-top:12px;gap:14px;padding:9px 0}
+#demo{padding:clamp(16px,3vw,32px);width:min(92vw,670px)}
+#demo .dialog-top{gap:14px;margin-bottom:18px}
+#demo .dialog-top button{flex:none}
+#demo h2{font-size:clamp(24px,4vw,33px)}
+#demo-count{font-size:10px;color:#785a47;margin-bottom:6px}
+.demo-nav{display:flex;justify-content:space-between;align-items:center;gap:14px;margin-top:16px;font-size:14px;font-weight:700}
+.demo-nav button{min-height:42px}
+.demo-nav button:hover,.demo-index:hover{color:#a13b11}
+#prev-demo{width:42px;justify-content:center;border:1px solid #0003;border-radius:50%;flex-shrink:0}
+#prev-demo svg{transform:rotate(180deg)}
+#next-demo{text-align:right}
+#sample{font-size:15px;line-height:1.45}
+#sample h3{letter-spacing:-.04em;font-size:clamp(21px,3.2vw,26px);line-height:1.2}
+#sample .mono{font-size:11px}
+#sample button{padding:10px 16px;min-height:42px;justify-content:center;background:white;font-weight:650;font-size:14px;border-radius:30px;border:1px solid #0002}
+#sample button[hidden]{display:none}
+#sample button:hover:not(:disabled){border-color:#a45420}
+#sample button:disabled{cursor:default;opacity:.55}
+#sample iframe{display:block;width:100%;height:414px;border:0}
+.draft,.papers,.review,.night{border-radius:15px;border:1px solid #0002;overflow:hidden;background:white}
+.draft{background:radial-gradient(#2223 .8px, transparent 1px) 50% 50%/16px 16px,#fffefa;padding:14px}
+.sample-tools{display:flex;justify-content:space-between;gap:6px}
+#sample .sample-tools button[aria-pressed=true],#sample .choices button{background:#1f211f;color:#fff}
+.sample-tools button[aria-pressed]:before{content:"";width:8px;height:8px;border-radius:50%;background:#aaa}
+.sample-tools button[aria-pressed=true]:before{background:#95e0ad}
+.draft svg{display:block;width:100%;max-height:290px;margin:auto}
+.unit[aria-disabled=false]{cursor:grab;touch-action:none}
+.unit[aria-disabled=false]:active{cursor:grabbing}
+.unit[aria-disabled=false]:is(:hover,:focus-visible){stroke:#ae3e0c;filter:drop-shadow(0 5px 5px #78451c38)}
+.hint,.destination{font-size:13px;text-align:center}
+.network{position:relative;height:165px;background:radial-gradient(ellipse at top,#e7eee3,#d9e1d5);color:#678376}
+.network svg{position:absolute;width:100%;height:100%;inset:0}
+#sample .network button{position:absolute;top:65%;left:20%;width:49px;height:49px;transform:translate(-50%,-50%);box-shadow:0 3px 12px #283d2921;color:#1e4030;font:15px Plex,monospace}
+#sample .network button:nth-of-type(2){left:50%;top:29%}
+#sample .network button:nth-of-type(3){left:80%}
+#sample .network button[aria-pressed=true]{color:white;background:#245842;box-shadow:0 0 0 7px #588f6536}
+.paper-copy,.source,.question{padding:clamp(18px,4vw,28px)}
+.paper-copy h3,.question h3,.source p{margin:6px 0 10px}
+.paper-copy h3{font-family:Georgia,serif;font-weight:500}
+.citations,.choices{display:flex;align-items:center;gap:8px;margin:0 clamp(18px,4vw,28px);padding:14px 0;border-top:1px solid #0002;font-size:14px}
+#sample .citations button{color:#245842;background:#edf4ed;padding:8px 12px}
+.source{background:#f4e9d7;color:#54422d}
+.source p{font:20px/1.4 Georgia,serif;margin-bottom:0}
+.warning{color:#a1400c}
+.pass{color:#216343}
+.night{background:linear-gradient(#111321bd,#101223f5),url('/scenes/observatory-960.webp') center/cover;color:#f6f6fc;text-align:center;padding:32px 16px}
+.night h3{margin:5px 0 24px}
+#sample .night button{display:flex;justify-content:space-between;width:min(320px,100%);background:#ffffff0f;border:1px solid #fff3;margin:9px auto;border-radius:12px}
+#sample .night button:is(:hover,[aria-pressed=true]){background:#f1eeff;color:#171628}
+.night kbd{font:13px Plex,monospace;padding:3px 7px;border:1px solid;border-radius:5px}
+.destination{margin-top:22px;color:#dedafa}
+@media(max-width:440px){
+  #demo .dialog-top{margin-bottom:14px}
+  .demo-nav{margin-top:10px}
+  #sample .sample-tools button{padding:8px 11px}
+  #sample iframe{height:450px}
+}

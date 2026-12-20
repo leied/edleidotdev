@@ -1,4 +1,6 @@
 /// <reference types="vite/client" />
+import { demos } from './demos'
+
 const root = document.documentElement
 const floors = Array.from(document.querySelectorAll<HTMLElement>('main section'))
 const get = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T
@@ -68,15 +70,32 @@ for (const dialog of [demo, directory]) {
   })
 }
 
-demo.addEventListener('close', () => get('sample').replaceChildren())
-document.querySelector<HTMLButtonElement>('[data-demo]')!.onclick = () => {
-  get('demo-title').textContent = 'DailyCalSync'
-  const frame = document.createElement('iframe')
-  frame.src = import.meta.env.BASE_URL + 'daily-demo.html'
-  frame.title = 'Sample Obsidian daily note'
-  get('sample').replaceChildren(frame)
-  demo.showModal()
+const sample = get('sample')
+const projects = [...document.querySelectorAll<HTMLButtonElement>('section [data-demo]')]
+const titles = projects.map((button) => button.closest('section')!.querySelector('h2')!.textContent!)
+let selected = 0
+function showDemo(index: number) {
+  selected = (index + projects.length) % projects.length
+  const id = projects[selected].dataset.demo!
+  get('demo-title').textContent = titles[selected]
+  get('demo-count').textContent = `Sample demo · 0${selected + 1} / 0${projects.length}`
+  get('next-demo').querySelector('span')!.textContent = titles[(selected + 1) % projects.length]
+  const host = document.createElement('div')
+  sample.replaceChildren(host)
+  demos[id](host)
+  if (!demo.open) demo.showModal()
+  demo.scrollTop = 0
+  if (id === 'midnight') host.querySelector('button')!.focus({ preventScroll: true })
 }
+get('next-demo').onclick = () => showDemo(selected + 1)
+get('prev-demo').onclick = () => showDemo(selected - 1)
+demo.addEventListener('close', () => sample.replaceChildren())
+document.querySelectorAll<HTMLButtonElement>('[data-demo]').forEach((button) => {
+  button.onclick = () => {
+    if (directory.open) directory.close()
+    showDemo(projects.findIndex((project) => project.dataset.demo === button.dataset.demo))
+  }
+})
 
 let position = 0
 let frame = 0

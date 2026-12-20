@@ -2,6 +2,7 @@ import { profile as me, featured, projects, other, rooms, scenes, type Project }
 
 const paths = {
   upRight: 'M5 19 19 5M6 5h13v13',
+  right: 'M3 12h18m-7-7 7 7-7 7',
   down: 'M12 3v18m-8-8 8 8 8-8',
   menu: 'M2 8h20M2 16h20',
   close: 'M5 5l14 14M5 19 19 5',
@@ -27,14 +28,13 @@ function copy(i: number, base: string) {
     <p class="role">${me.role}</p>`
 
   const label = `<div class="eyebrow mono"><span>0${i}</span> / ${rooms[i]}</div>`
-  if (p) return `${label}<h2>${p.name}</h2><p>${p.description}</p>
-    <div class="tech">${p.detail}</div><div class="links">
-    ${p.id === 'dailycalsync' ? `<button class="demo-button js-only" data-demo="${p.id}">${icon('play')}Demo</button>` : ''}${links(p)}</div>`
+  if (p) return `${label}<h2>${p.name}</h2><p>${p.summary}</p>
+    <div class="links"><button class="demo-button js-only" data-demo="${p.id}" aria-haspopup="dialog">${icon('play')}Demo</button>${links(p)}</div>`
   if (i === 6) return `${label}<h2>Everything else</h2><div class="archive">${other.map(item => `
-    <article id="${item.id}"><div><h3>${item.name}</h3>${links(item)}</div><p>${item.description}</p></article>`).join('')}</div>`
-  if (i === 7) return `${label}<h2>Research<br>interests</h2><p>${me.research}</p>
+    <article id="${item.id}"><div><h3>${item.name}</h3>${links(item)}</div><p>${item.summary}</p></article>`).join('')}</div>`
+  if (i === 7) return `${label}<h2>Research<br>interests</h2><p>Usable security, privacy, human–computer interaction, and AI.</p>
     <div class="links"><a href="mailto:${me.email}">Discuss research ${arrow}</a></div>`
-  return `${label}<h2>About me</h2><p>${me.bio}</p>${me.mission ? `<p>${me.mission}</p>` : ''}
+  return `${label}<h2>About me</h2><p>University of Washington undergrad building tools for reading and learning.</p>${me.mission ? `<p>${me.mission}</p>` : ''}
     <div class="links">${contact}<a href="${base}resume/">Résumé ${arrow}</a></div>`
 }
 
@@ -43,7 +43,7 @@ export function portfolio(base: string) {
     <div id="stage" aria-hidden="true"></div>
     <header>
       <a class="brand" href="#top" aria-label="Edward L home"><span></span>edlei.dev</a>
-      <nav aria-label="Main"><a href="#embedidraw">Work</a><a href="#research">Research</a><a href="#about">About</a><a href="${base}resume/">Résumé${arrow}</a></nav>
+      <nav aria-label="Main"><a href="#embedidraw">Work</a><button class="js-only" data-demo="embedidraw" aria-haspopup="dialog">Demos</button><a href="#research">Research</a><a href="#about">About</a><a href="${base}resume/">Résumé${arrow}</a></nav>
       <a class="contact" href="mailto:${me.email}">Get in touch ${arrow}</a>
       <button class="mobile-menu js-only" aria-label="Open navigation" data-index>${icon('menu')}</button>
     </header>
@@ -71,12 +71,18 @@ export function portfolio(base: string) {
       <div class="directory-list">
       <div class="dialog-top"><h2 id="floor-title">Floor index</h2><button aria-label="Close" data-close>${icon('close')}</button></div>
       ${ids.map((id,i)=>`<a href="#${id}"><small class="mono">0${i}</small>${names[i]}${arrow}</a>`).join('')}
+      <button class="demo-index" data-demo="embedidraw" aria-haspopup="dialog">${icon('play')} Project demos</button>
       <a href="${base}resume/">Résumé${arrow}</a>
       </div>
     </dialog>
     <dialog id="demo" aria-labelledby="demo-title">
-      <div class="dialog-top"><h2 id="demo-title"></h2><button aria-label="Close" data-close>${icon('close')}</button></div>
+      <div class="dialog-top"><div><div class="mono" id="demo-count"></div><h2 id="demo-title" aria-live="polite"></h2></div>
+        <button aria-label="Close demo" data-close>${icon('close')}</button></div>
       <div id="sample"></div>
+      <div class="demo-nav">
+        <button id="prev-demo" aria-label="Previous demo">${icon('right')}</button>
+        <button id="next-demo"><span></span>${icon('right')}</button>
+      </div>
     </dialog>`
 }
 
