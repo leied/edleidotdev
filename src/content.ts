@@ -79,4 +79,3 @@ export const floors = [
   { id: 'about', name: 'About & contact', scene: 'mountains', room: 'Rooftop' },
 ]
 export const scenes = floors.map(floor => floor.scene)
-export const rooms = floors.map(floor => floor.room)

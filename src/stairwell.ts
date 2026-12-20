@@ -2,7 +2,6 @@ import {
   BoxGeometry, BufferGeometry, CanvasTexture, Color, Float32BufferAttribute, Group,
   Mesh, MeshBasicMaterial, PlaneGeometry, RepeatWrapping, SRGBColorSpace, Texture,
 } from 'three'
-import { rooms } from './content'
 
 // All rooms, balconies and stairs live at this pitch. The glass wall is on
 // the right when looking into a room, directly ahead during the ascent.
@@ -125,7 +124,7 @@ export function stairGeometry(roof = false) {
   return geometry
 }
 
-export function stairwell() {
+export function stairwell(rooms: string[]) {
   const group = new Group()
   const flight = stairGeometry()
   const roof = stairGeometry(true)

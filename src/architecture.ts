@@ -1,4 +1,4 @@
-import { scenes } from './content'
+import { flock } from './flock'
 import {
   AdditiveBlending,
   BoxGeometry,
@@ -158,7 +158,7 @@ export function exterior(map: Texture, { glow }: Materials) {
   const ys = [-600, 0, ...range(10, 32, 10), 324, 337, 350, 363, 374, ...range(380, 17, 10), 680]
   // Set the mountain ridges behind the facade and bring the concrete
   // cantilevers forward. Leave the lit bay open all the way through.
-  surface(
+  const facade = surface(
     scene,
     map,
     xs,
@@ -171,6 +171,21 @@ export function exterior(map: Texture, { glow }: Materials) {
     },
     (x, y) => x > 731 && x <= 821 && y > 324 && y <= 374,
   )
+  // Replace the six silhouettes in the still with sky sampled just above
+  // and below them. The unmodified poster keeps its birds in still mode.
+  facade.onBeforeCompile = (shader) => {
+    shader.fragmentShader = shader.fragmentShader.replace('#include <map_fragment>', `
+      #include <map_fragment>
+      vec2 sky = vec2(vMapUv.x, 1.0 - vMapUv.y) * vec2(960., 540.);
+      if (sky.x > 412. && sky.x < 486. && sky.y > 241. && sky.y < 281.) {
+        vec3 high = texture2D(map, vec2(vMapUv.x, 1. - 241. / 540.)).rgb;
+        vec3 low = texture2D(map, vec2(vMapUv.x, 1. - 281. / 540.)).rgb;
+        float fade = smoothstep(0., 7., min(min(sky.x - 412., 486. - sky.x), min(sky.y - 241., 281. - sky.y)));
+        diffuseColor.rgb = mix(diffuseColor.rgb, mix(high, low, (sky.y - 241.) / 40.), fade);
+      }
+    `)
+  }
+  const fly = flock(scene)
   // Recess the glass behind the steel mullions, whose front faces are at z=0.
   const glass = surface(scene, map, [731, 821], [324, 374], () => -1)
   glass.transparent = true
@@ -189,11 +204,20 @@ export function exterior(map: Texture, { glow }: Materials) {
   lamp.position.set(...project(774, 18, 4))
   const sun = light(scene, glow, '#ffa349', 86, 40)
   sun.position.set(...project(779, 346, 5))
+  const windows = [[642, 230], [791, 160], [631, 389]].map(([x, y]) => {
+    const lightPool = light(scene, glow, '#ff9f49', 39, 25)
+    lightPool.position.set(...project(x, y, 42))
+    return lightPool
+  })
   const fog = atmosphere(scene, glow, true)
   return {
     scene,
-    animate(time: number, distance: number) {
+    animate(time: number, distance: number, phone = false) {
       fog(time)
+      fly(time, distance, phone)
+      windows.forEach((window, i) => {
+        window.material.opacity = 0.19 * Math.pow(0.5 + 0.5 * Math.sin(time * 0.54 + i * 2.1), 3)
+      })
       lamp.material.opacity = 0.08 + 0.9 * Math.pow(0.5 + 0.5 * Math.cos(time * 2.7), 5)
       glass.opacity = Math.max(0, Math.min(1, (distance - 53) / 236))
       sun.material.opacity = glass.opacity * 0.12 + 0.38 * Math.sin(glass.opacity * Math.PI)
@@ -213,10 +237,10 @@ const layouts: Record<string, number[]> = {
   workshop: [320, 750, 960, 345],
   research: [310, 700, 960, 335],
 }
-export function room(index: number, map: Texture, { glow, concrete }: Materials) {
+export function room(name: string, map: Texture, { glow, concrete }: Materials) {
   const scene = new Scene()
-  const roof = index === 8
-  const [wall, left, right, desk] = layouts[scenes[index]] ?? [0, 0, 960, 520]
+  const roof = name === 'mountains'
+  const [wall, left, right, desk] = layouts[name] ?? [0, 0, 960, 520]
   const xs = range(0, 97, 10),
     ys = range(0, 55, 10)
   surface(scene, map, xs, ys, (x, y) => {

@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { Mesh, Texture, Vector3 } from 'three'
+import { Mesh, Scene, Texture, Vector3 } from 'three'
 import { runnerImport } from 'vite'
 
 const { module: { stairGeometry, rise } } = await runnerImport('./src/stairwell.ts', { configFile: false })
 const { module: { room, exterior } } = await runnerImport('./src/architecture.ts', { configFile: false })
+const { module: { flock } } = await runnerImport('./src/flock.ts', { configFile: false })
 const map = new Texture()
 const paints = { glow: new Texture(), concrete: new Texture() }
 
@@ -39,10 +40,10 @@ function checkFaces(meshes) {
 
 test('adjoining stair flights, room frames and roof have distinct surfaces', () => {
   const flight = stairGeometry()
-  const meshes = [6, 7, 8].flatMap((floor, i) => {
-    const frame = new Mesh(floor === 8 ? stairGeometry(true) : flight)
+  const meshes = ['observatory', 'workshop', 'mountains'].flatMap((floor, i) => {
+    const frame = new Mesh(floor === 'mountains' ? stairGeometry(true) : flight)
     const boxes = room(floor, map, paints).scene.children.filter(m => m.geometry.type === 'BoxGeometry')
-    if (floor !== 8) assert.ok(boxes.length, 'Expected a room frame')
+    if (floor !== 'mountains') assert.ok(boxes.length, 'Expected a room frame')
     for (const mesh of [frame, ...boxes]) mesh.position.y += i * rise
     return [frame, ...boxes]
   })
@@ -56,4 +57,23 @@ test('entry glass and window trim do not share a face', () => {
   assert.ok(trim.length, 'Expected window trim')
   assert.equal(glass.length, 1)
   checkFaces([...trim, ...glass])
+})
+
+test('the flock glides, beats its wings and clears the entry camera', () => {
+  const sky = new Scene()
+  const fly = flock(sky)
+  const [birds] = sky.children
+  const points = birds.geometry.attributes.position
+  for (const portrait of [false, true]) {
+    fly(0, 1000, portrait)
+    assert.ok(birds.visible)
+    const x = points.getX(0)
+    const wing = points.getY(6) - points.getY(0)
+    fly(0.15, 1000, portrait)
+    assert.ok(points.getX(0) < x)
+    assert.notEqual(points.getY(6) - points.getY(0), wing)
+    assert.ok(points.array.every(Number.isFinite))
+    fly(1, 300, portrait)
+    assert.ok(!birds.visible)
+  }
 })

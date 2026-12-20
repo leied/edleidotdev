@@ -1,4 +1,3 @@
-import { scenes } from './content'
 import { LinearFilter, MathUtils, Mesh, PerspectiveCamera, Scene, Texture, WebGLRenderer, SRGBColorSpace } from 'three'
 import { exterior, materials, room } from './architecture'
 import { rise, run, stairwell, stairZ } from './stairwell'
@@ -8,7 +7,7 @@ const mix = MathUtils.lerp
 
 export function createTower(
   stage: HTMLElement,
-  images: HTMLImageElement[],
+  views: { image: HTMLImageElement; scene: string; room: string }[],
   ready: (visible: boolean) => void,
   fail: () => void,
 ) {
@@ -56,12 +55,12 @@ export function createTower(
       map.dispose()
       throw new Error('Scene texture upload failed')
     }
-    const model = i ? room(i, map, paints) : exterior(map, paints)
+    const model = i ? room(views[i].scene, map, paints) : exterior(map, paints)
     if (i > 0) {
       model.scene.position.y = (i - 1) * rise
       building.add(model.scene)
     }
-    return { ...model, map, preview: source !== images[i] }
+    return { ...model, map, url: source.currentSrc }
   }
 
   function dispose(i: number) {
@@ -80,18 +79,18 @@ export function createTower(
 
   // Keep the next doorway in the 3D world on slow connections. Reuse
   // the inline still until its full-resolution texture is decoded.
-  const previews = images.map((img) => {
+  const previews = views.map(({ image: img }) => {
     const preview = new Image()
     const url = img.parentElement!.style.getPropertyValue('--preview')
     preview.src = url.match(/data:image\/webp;base64,[\w+/=]+/)![0]
     return preview
   })
   function load(i: number) {
-    const img = images[i]
+    const img = views[i].image
     const cached = cache.get(i)
-    if (loading.has(i) || failed.has(i) || (cached && !cached.preview)) return
+    if (loading.has(i) || failed.has(i)) return
     const full = img.complete && img.naturalWidth > 0
-    if (cached && !full) return
+    if (cached && (!full || cached.url === img.currentSrc)) return
     const source = full ? img : previews[i]
     loading.add(i)
     source.decode().then(() => {
@@ -144,7 +143,7 @@ export function createTower(
       entry.style.setProperty('--drift', `${(-driftX * width) / w}px ${(-driftY * height) / h}px`)
     }
     camera.rotation.set(0, 0, -0.024 * Math.sin(t * Math.PI))
-    model.animate(time, distance)
+    model.animate(time, distance, phone)
     renderer.clearDepth()
     renderer.render(model.scene, camera)
   }
@@ -163,7 +162,7 @@ export function createTower(
     const step = ease(0.30, 0.70, t)
     const entry = 1 - ease(0.61, 0.96, position)
     const view = Math.min(523, 920 / aspect)
-    const scene = scenes[i]
+    const scene = views[i].scene
     const target = scene === 'mountains' ? -0.22 : scene === 'workshop' ? 0.1 : scene === 'observatory' ? 0.36 : 0.23
     const offset = Math.max(0, 930 - view * aspect) * target
     const wide = Math.min(1680, 1970 / aspect)
@@ -185,7 +184,7 @@ export function createTower(
     const yaw = -1.47 * turn + 0.62 * (ease(0.70, 0.787, t) - ease(0.787, 0.955, t))
     camera.rotation.set(pitch, yaw + 0.006 * x, -0.018 * Math.sin(t * 2 * Math.PI), 'YXZ')
     if (!stairs && position > 0.9 && position < 7.96) {
-      stairs = stairwell()
+      stairs = stairwell(views.map(view => view.room))
       building.add(stairs.group)
     }
     if (stairs) {
@@ -229,7 +228,7 @@ export function createTower(
     width = stage.clientWidth
     height = stage.clientHeight
     aspect = width / height
-    const ratio = Math.min(devicePixelRatio, 1.6, Math.sqrt(2300000 / (width * height))) * coverage
+    const ratio = Math.min(devicePixelRatio, 2, Math.sqrt(3200000 / (width * height))) * coverage
     const bufferWidth = Math.round(width * ratio), bufferHeight = Math.round(height * ratio)
     if (canvas.width !== bufferWidth || canvas.height !== bufferHeight)
       renderer.setSize(bufferWidth, bufferHeight, false)

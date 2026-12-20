@@ -82,3 +82,19 @@ test('each floor has a usable first frame in the initial HTML', async () => {
   }
   assert.ok(gzipSync(home).length < 16 * 1024, 'keep first paint under 16 KiB gzipped')
 })
+
+test('all rooms have native-resolution art and both WebP fallbacks', async () => {
+  const floors = [...home.matchAll(/<section [^>]*data-scene="([^"]+)" data-room="([^"]+)"/g)]
+  assert.equal(floors.length, 9)
+  for (const [, scene] of floors) {
+    for (const suffix of ['1672.avif', '1672.webp', '960.webp']) {
+      const file = readFileSync(new URL(`../dist/scenes/${scene}-${suffix}`, import.meta.url))
+      const metadata = await sharp(file).metadata()
+      assert.equal(metadata.width, parseInt(suffix, 10), scene)
+      if (suffix.endsWith('.avif')) {
+        assert.equal(metadata.height, 941, scene)
+        assert.ok(file.length < 220 * 1024, scene)
+      }
+    }
+  }
+})

@@ -18,21 +18,50 @@ let lite =
   (connection?.downlink ?? Infinity) < 1.5
 let paused = reduced.matches
 root.classList.toggle('lite', lite)
-const images = floors.map((el) => el.querySelector<HTMLImageElement>('picture > img')!)
+// Read the build-time floor plan from the page so WebGL doesn't have to
+// download the portfolio content a second time in its script.
+const views = floors.map(el => ({
+  scene: el.dataset.scene!,
+  room: el.dataset.room!,
+  image: el.querySelector<HTMLImageElement>('picture > img')!,
+}))
 
-function requestScene(i: number) {
-  const img = images[i]
-  if (!img || img.hasAttribute('src')) return
-  const width = lite || innerWidth <= 760 ? 960 : 1672
-  img.src = import.meta.env.BASE_URL + 'scenes/' + floors[i].dataset.scene + '-' + width + '.webp'
+function sceneURL(i: number, size: string) {
+  return import.meta.env.BASE_URL + 'scenes/' + views[i].scene + '-' + size
 }
-for (const img of images) {
-  const reveal = () => img.classList.add('loaded')
-  if (img.complete && img.naturalWidth) reveal()
-  img.addEventListener('load', reveal)
-  img.addEventListener('error', () => img.classList.remove('loaded'))
+function needsDetail() {
+  // In portrait the scene fills the height and the sides are cropped.
+  return !lite && Math.max(innerWidth, innerHeight * 16 / 9) * devicePixelRatio > 960
+}
+function requestScene(i: number) {
+  const img = views[i]?.image
+  if (!img || img.hasAttribute('src')) return
+  img.src = sceneURL(i, needsDetail() ? '1672.avif' : '960.webp')
+}
+let refining = false
+function refineExterior() {
+  const img = views[0].image
+  if (refining || current !== 0 || !img.complete || !img.naturalWidth || !needsDetail()) return
+  // The small poster gets the first frame and the 3D module gets priority.
+  // Keep the old texture on screen until its replacement decodes.
+  refining = true
+  img.fetchPriority = 'low'
+  img.src = sceneURL(0, '1672.avif')
 }
 let current = -1
+views.forEach(({ image: img }, i) => {
+  const reveal = () => {
+    img.classList.add('loaded')
+    if (i === 0 && paused) refineExterior()
+  }
+  if (img.complete && img.naturalWidth) reveal()
+  img.addEventListener('load', reveal)
+  img.addEventListener('error', () => {
+    if (img.src.endsWith('.avif')) img.src = sceneURL(i, '1672.webp')
+    else if (img.src.endsWith('1672.webp')) img.src = sceneURL(i, '960.webp')
+    else img.classList.remove('loaded')
+  })
+})
 
 // Skip intermediate downloads during a long native anchor scroll. Resume
 // normal loading on arrival or when the visitor interrupts the scroll.
@@ -202,6 +231,7 @@ let position = 0
 let frame = 0
 let tower: ReturnType<typeof import('./tower').createTower> | undefined
 let upgradeStarted = false
+let rendererFailed = false
 let immersive = false
 const copies = floors.map((el) => el.querySelector<HTMLElement>('.copy')!)
 function schedule() {
@@ -210,6 +240,7 @@ function schedule() {
 function showStage(visible: boolean) {
   if (visible === immersive) return
   immersive = visible
+  if (visible) refineExterior()
   const splash = get('splash')
   if (visible && !splash.hidden && !splash.classList.contains('opening')) {
     splash.classList.add('opening')
@@ -222,7 +253,7 @@ function showStage(visible: boolean) {
 }
 // The same scroll position drives either renderer. Keep the lightweight
 // camera running until all textures needed for this frame are on the GPU.
-const pictures = images.map((img) => img.parentElement!)
+const pictures = views.map(({ image }) => image.parentElement!)
 const clamp = (value: number) => Math.min(1, Math.max(0, value))
 function smooth(t: number) {
   const x = clamp(t)
@@ -232,7 +263,6 @@ const ascent = get('ascent')
 const altitude = get('altitude')
 const roomName = get('room-name')
 const levelName = get('level-name')
-const names = floors.map(floor => floor.querySelector('.eyebrow')?.textContent?.split(' / ')[1])
 function wayfinding() {
   const level = Math.floor(position)
   const t = position - level
@@ -243,7 +273,7 @@ function wayfinding() {
   if (!opacity) return
   altitude.textContent = height.toFixed(1).padStart(4, '0') + ' M'
   ascent.style.setProperty('--ticks', (height % 1) * 50 + 'px')
-  const title = names[level + 1]!
+  const title = views[level + 1].room
   if (roomName.textContent !== title) {
     levelName.textContent = 'Floor 0' + (level + 1)
     roomName.textContent = title
@@ -291,12 +321,13 @@ function update() {
     if (fraction > 0) requestScene(index + 1)
   } else if (Math.abs(position - destination) < 0.01) endTravel()
   if (Math.round(position) !== current) active(Math.round(position))
+  if (paused || immersive || rendererFailed) refineExterior()
   root.style.setProperty('--progress', String(position / 8))
   const shade = Math.min(1, (position - 0.17) / 0.17, (7.93 - position) / 0.075)
   get('stage').style.setProperty('--shade', String(Math.max(0, shade)))
   root.classList.toggle('approaching', position > 0.07)
   root.classList.toggle('roof', position >= 7.88)
-  root.classList.toggle('workshop', floors[current].dataset.scene === 'workshop')
+  root.classList.toggle('workshop', views[current].scene === 'workshop')
   root.classList.toggle('research', floors[current].id === 'research')
   root.classList.toggle('inside', position > 0.265 && position < 7.88)
   // Long directory jumps take the express lift. Playing every stair turn
@@ -314,7 +345,9 @@ function update() {
   })
 }
 function fallback() {
+  rendererFailed = true
   get('splash').hidden = true
+  refineExterior()
   tower?.(position, false)
   tower = undefined
   showStage(false)
@@ -325,7 +358,7 @@ async function enhance() {
   upgradeStarted = true
   // Give the current floor first use of the connection. A slow response
   // changes the image budget, never the visitor's motion preference.
-  const first = images[current]
+  const first = views[current].image
   await first.decode().catch(() => {})
   if (performance.now() > 2500) {
     lite = true
@@ -341,7 +374,7 @@ async function enhance() {
       upgradeStarted = false
       return
     }
-    tower = createTower(get('stage'), images, showStage, fallback)
+    tower = createTower(get('stage'), views, showStage, fallback)
     schedule()
   } catch {
     fallback()

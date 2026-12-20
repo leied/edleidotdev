@@ -63,7 +63,7 @@ export function portfolio(base: string, previews: string[]) {
       <button class="mobile-menu js-only" aria-label="Open navigation" data-index>${icon('menu')}</button>
     </header>
     <main>${scenes.map((scene,i)=>`
-      <section id="${floors[i].id}" data-scene="${scene}" tabindex="-1">
+      <section id="${floors[i].id}" data-scene="${scene}" data-room="${floors[i].room}" tabindex="-1">
         <picture aria-hidden="true" style="--preview:url('${previews[i]}')">
           ${i ? `<img alt="" decoding="async">
           <noscript><img alt="" src="/scenes/${scene}-960.webp" loading="lazy"></noscript>`
