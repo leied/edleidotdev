@@ -8,7 +8,7 @@ button,a{font:inherit;color:inherit;cursor:pointer;text-decoration:none;touch-ac
 button{background:none;border:0;padding:0}
 a,button,.tools,.links,.location,.dialog-top,.archive article div{display:inline-flex;align-items:center;gap:.55em}
 [hidden],.js-only,.mobile-menu.js-only,.still .pause,:root:not(.still) .play:is(#motion *){display:none}
-.js .js-only{display:inline-flex}
+.js .js-only:not(.mobile-menu){display:inline-flex}
 .icon{width:1.2em;height:1.2em;flex-shrink:0}
 .upRight{transition:transform .2s}
 a:hover .upRight{transform:translate(2px,-2px)}
@@ -42,18 +42,18 @@ section:after,.immersive #stage:after{content:"";z-index:-1;background:linear-gr
 .immersive section picture,.immersive section:after{visibility:hidden}
 .immersive #stage:after{position:absolute;inset:0;z-index:1}
 .copy{width:min(44vw,740px)}
-#top .copy{width:auto;transform:translateY(-4.3vh)}
+#top .copy{width:auto;transform:translateY(-9.5vh)}
 .location{gap:10px;letter-spacing:.095em;font-size:clamp(11px,.87vw,15px)}
 .location .icon{width:1.35em;height:1.35em}
 .location span{height:1px;width:2.2em;background:currentColor;opacity:.55;margin-inline:4px}
 .location:has(time:empty) span{display:none}
 h1,h2{letter-spacing:-.077em;line-height:1.02;font-weight:650}
-h1{font-size:clamp(84px,10.25vw,230px);margin:.11em 0 .12em -.045em;letter-spacing:-.088em;white-space:nowrap}
+h1{font-size:clamp(84px,10.25vw,230px);margin:.075em 0 .12em -.045em;letter-spacing:-.066em;white-space:nowrap}
 h1 b{color:var(--orange);font-weight:750}
-.role{font-size:clamp(26px,2.65vw,58px);letter-spacing:-.055em;font-weight:500;line-height:1.24}
+.role{font-size:clamp(26px,2.65vw,58px);letter-spacing:-.046em;font-weight:500;line-height:1.24}
 footer{bottom:clamp(24px,5.5vh,70px);color:white;letter-spacing:-.015em}
 #next{gap:15px}
-.circle{height:48px;width:48px;justify-content:center;border-radius:50%;border:1px solid #fff9;transition:background .2s}
+.circle{display:inline-flex;align-items:center;height:48px;width:48px;justify-content:center;border-radius:50%;border:1px solid #fff9;transition:background .2s}
 .back .down{transform:rotate(180deg)}
 #next:hover .circle,button.circle:hover{background:#ffffff26}
 #next .down{width:21px;height:21px}
@@ -132,7 +132,7 @@ dialog h2{font-size:32px;letter-spacing:-.05em}
   .role{font-size:clamp(24px,6vw,38px)}
   .brand{font-size:20px;gap:6px}
   .contact{font-size:13px;padding:12px 15px;gap:7px}
-  .mobile-menu.js-only{margin-left:9px;width:40px;height:40px}
+  .js .mobile-menu.js-only{margin-left:9px;width:40px;height:40px}
   header{top:24px}
   footer{bottom:26px;font-size:14px}
   .circle{width:42px;height:42px}
