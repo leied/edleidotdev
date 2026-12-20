@@ -1,17 +1,34 @@
 <!doctype html>
 <html lang="en">
   <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#141513" />
-    <meta name="description" content="Edward L — a University of Washington student exploring cybersecurity, usable privacy, and AI. Research experience, practical tools, and independent projects." />
-    <title>Edward L — a little corner of the internet</title>
-    <link rel="icon" href="/favicon.ico" sizes="48x48" />
-    <link rel="icon" type="image/png" href="/favicon.png" sizes="192x192" />
-    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <meta charset="UTF-8">
+    <meta name="darkreader-lock">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#e0d7d1">
+    <meta name="color-scheme" content="only light">
+    <link rel="icon" href="/mark.svg">
+    <link rel="stylesheet" href="/src/style.css">
+    <!-- metadata -->
   </head>
   <body>
-    <div id="app"></div>
+    <div id="splash" hidden>
+      <div class="stack" aria-hidden="true"><i></i><i></i><i></i></div>
+      <span class="mono" role="status">Loading tower</span>
+      <button type="button">Enter now <span aria-hidden="true">↗</span></button>
+    </div>
+    <script>
+      // The escape hatch must work even when the main script never arrives.
+      if (!location.hash && !matchMedia('(prefers-reduced-motion: reduce)').matches && !navigator.connection?.saveData) {
+        const splash = document.getElementById('splash')
+        const enter = () => { splash.hidden = true }
+        splash.hidden = false
+        splash.querySelector('button').onclick = enter
+        window.addEventListener('scroll', enter, { once: true })
+        window.addEventListener('keydown', enter, { once: true })
+        setTimeout(() => { if (!splash.classList.contains('opening')) enter() }, 3000)
+      }
+    </script>
+    <!-- tower -->
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>
