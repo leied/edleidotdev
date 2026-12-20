@@ -1,6 +1,6 @@
 // Run against an existing production or subpath build with node --test.
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import test from 'node:test'
 import { gzipSync } from 'node:zlib'
 import sharp from 'sharp'
@@ -12,24 +12,44 @@ const base = new URL(person.url).pathname
 const graph = (html) =>
   JSON.parse(html.match(/<script type="application\/ld\+json">(.+?)<\/script>/s)[1])['@graph']
 
-test('the standalone profile matches both HTML documents', () => {
+test('the standalone profile matches the homepage', () => {
   assert.equal(vocabulary, 'https://schema.org')
   assert.equal(person['@type'], 'Person')
-  for (const html of [home, read('resume/index.html')]) {
-    const entities = graph(html)
-    assert.deepEqual(
-      entities.find((item) => item['@type'] === 'Person'),
-      person,
-    )
-    assert.equal(entities.find((item) => item['@type'] === 'ProfilePage').mainEntity['@id'], person['@id'])
-    for (const file of ['llms.txt', 'person.jsonld']) assert.ok(html.includes(`href="${base}${file}"`))
-  }
+  const entities = graph(home)
+  assert.deepEqual(entities.find((item) => item['@type'] === 'Person'), person)
+  assert.equal(entities.find((item) => item['@type'] === 'ProfilePage').mainEntity['@id'], person['@id'])
+  for (const file of ['llms.txt', 'person.jsonld']) assert.ok(home.includes(`href="${base}${file}"`))
+})
+
+test('research leads the portfolio and the text export', () => {
+  const sections = [...home.matchAll(/<section id="([^"]+)" data-scene="([^"]+)"/g)]
+  assert.deepEqual(sections.slice(0, 3).map(m => m.slice(1)), [
+    ['top', 'exterior'], ['research', 'research'], ['advanced-paper-reader', 'library'],
+  ])
+  for (const id of ['entry', 'next']) assert.ok(home.includes(`id="${id}" href="#research"`))
+  const text = read('llms.txt')
+  assert.ok(text.includes(person.url + '#research'))
+  assert.ok(text.indexOf('#research') < text.indexOf('## Projects'))
+})
+
+test('unpublished demos and résumé stay out of the build and discovery files', () => {
+  for (const file of ['index.html', 'llms.txt', 'sitemap.xml', 'person.jsonld'])
+    assert.doesNotMatch(read(file), /résumé|resume\/|data-demo|id="demo"|daily-demo/i)
+  assert.ok(!existsSync(new URL('../dist/resume', import.meta.url)))
+  assert.ok(!existsSync(new URL('../dist/daily-demo.html', import.meta.url)))
+  const files = readdirSync(new URL('../dist/', import.meta.url), { recursive: true })
+  assert.ok(!files.some(file => /demos-.*\.(css|js)$|\.pdf$/i.test(file)))
+})
+
+test('splash starts hidden and the color opt-out is in the initial head', () => {
+  assert.match(home, /<div id="splash" hidden>/)
+  assert.match(home, /<head>[^]*?<meta name="darkreader-lock">[^]*?<\/head>/)
 })
 
 test('projects and discovery links are available without running JavaScript', () => {
   const text = read('llms.txt')
   assert.ok(read('robots.txt').includes('Sitemap: ' + person.url + 'sitemap.xml'))
-  assert.ok(read('sitemap.xml').includes(person.url + 'resume/'))
+  assert.ok(read('sitemap.xml').includes(`<loc>${person.url}</loc>`))
   assert.ok(text.includes(person.url + 'person.jsonld'))
   const works = graph(home).filter((item) => item['@type'] === 'CreativeWork')
   const main = home.match(/<main>(.*?)<\/main>/s)[1]

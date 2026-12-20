@@ -1,3 +1,4 @@
+import { scenes } from './content'
 import { LinearFilter, MathUtils, Mesh, PerspectiveCamera, Scene, Texture, WebGLRenderer, SRGBColorSpace } from 'three'
 import { exterior, materials, room } from './architecture'
 import { rise, run, stairwell, stairZ } from './stairwell'
@@ -114,7 +115,7 @@ export function createTower(
     camera.updateProjectionMatrix()
   }
 
-  // The studio is drawn through the open bay, on a second depth buffer.
+  // The seminar room is drawn through the open bay, on a second depth buffer.
   // Ease the aim first, then accelerate toward the lit window.
   function approach(model: ReturnType<typeof build>) {
     const phone = aspect <= 0.86 || (width <= 700 && aspect <= 1)
@@ -162,7 +163,8 @@ export function createTower(
     const step = ease(0.30, 0.70, t)
     const entry = 1 - ease(0.61, 0.96, position)
     const view = Math.min(523, 920 / aspect)
-    const target = i === 8 ? -0.22 : i === 6 ? 0.1 : i === 5 ? 0.36 : 0.23
+    const scene = scenes[i]
+    const target = scene === 'mountains' ? -0.22 : scene === 'workshop' ? 0.1 : scene === 'observatory' ? 0.36 : 0.23
     const offset = Math.max(0, 930 - view * aspect) * target
     const wide = Math.min(1680, 1970 / aspect)
     // Only the exterior pass flies close to the window. Give the long

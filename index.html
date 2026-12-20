@@ -2,6 +2,7 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8">
+    <meta name="darkreader-lock">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#e0d7d1">
     <meta name="color-scheme" content="only light">
@@ -10,6 +11,23 @@
     <!-- metadata -->
   </head>
   <body>
+    <div id="splash" hidden>
+      <div class="stack" aria-hidden="true"><i></i><i></i><i></i></div>
+      <span class="mono" role="status">Loading tower</span>
+      <button type="button">Enter now <span aria-hidden="true">↗</span></button>
+    </div>
+    <script>
+      // The escape hatch must work even when the main script never arrives.
+      if (!location.hash && !matchMedia('(prefers-reduced-motion: reduce)').matches && !navigator.connection?.saveData) {
+        const splash = document.getElementById('splash')
+        const enter = () => { splash.hidden = true }
+        splash.hidden = false
+        splash.querySelector('button').onclick = enter
+        window.addEventListener('scroll', enter, { once: true })
+        window.addEventListener('keydown', enter, { once: true })
+        setTimeout(() => { if (!splash.classList.contains('opening')) enter() }, 3000)
+      }
+    </script>
     <!-- tower -->
     <script type="module" src="/src/main.ts"></script>
   </body>

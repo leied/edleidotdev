@@ -351,3 +351,53 @@ html:not(.moving) #stage{visibility:hidden}
   #altitude{font-size:11px;padding:4px 7px}
   .arrival{bottom:19%}
 }
+
+#research .questions{
+  list-style:none;max-width:48ch;margin:24px 0 0;padding:0;font-size:clamp(15px,1.08vw,21px);
+  line-height:1.42;text-wrap:pretty
+}
+#research li{border-top:1px solid #ffffff50;display:flex;align-items:baseline;gap:14px;padding:12px 0}
+#research li a{text-decoration:underline;text-underline-offset:4px}
+#research li:before{content:"";height:7px;width:7px;flex:none;background:#ff9e6d;transform:rotate(45deg)}
+#research .links{margin-top:14px}
+.resume .questions{padding-left:1.25em;margin-top:0}
+@media(max-width:850px){
+  #research .questions{margin-top:18px}
+  #research li{padding:9px 0;gap:10px}
+  .moving.research #stage:before,#research:after{background:linear-gradient(#000a, #09070699 35%,#000d)}
+}
+
+/* Inline CSS and a three-storey mark keep the first paint network-independent. */
+#splash{
+  position:fixed;inset:0;z-index:10;color:#fff9f3;display:flex;
+  flex-direction:column;align-items:center;justify-content:center;gap:32px
+}
+#splash[hidden]{display:none}
+#splash:before,#splash:after{
+  content:"";position:absolute;inset:0 50% 0 0;z-index:-1;background:#171716;
+  width:calc(50% + 1px);--exit:-100%
+}
+#splash:after{inset:0 0 0 auto;--exit:100%}
+#splash.opening{pointer-events:none}
+#splash.opening>*{animation:lift-away .24s ease-in both}
+#splash.opening:before,#splash.opening:after{
+  animation:doors .68s .13s cubic-bezier(.69,0,.18,1) both;box-shadow:0 0 14px #e67c3655
+}
+@keyframes lift-away{to{opacity:0;translate:0 -16px}}
+@keyframes doors{to{transform:translateX(var(--exit))}}
+@media(prefers-reduced-motion:reduce){#splash{display:none}}
+#splash .mono{font-size:11px;letter-spacing:.2em;color:#e2d6ca}
+#splash button{position:absolute;bottom:6svh;padding:12px;font-size:14px;gap:12px}
+#splash button span{color:#ff9e6d}
+.stack{position:relative;width:70px;height:74px}
+.stack i{
+  position:absolute;inset:auto 0 0;height:35px;clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%);
+  background:#ff9759;animation:stack-rise 1.45s ease-in-out infinite
+}
+.stack i:not(:last-child){height:29px;clip-path:polygon(0 0,50% 60%,100% 0,100% 40%,50% 100%,0 40%)}
+.stack i:nth-child(2){bottom:19px;animation-delay:-1.3s}
+.stack i:nth-child(3){bottom:38px;animation-delay:-1.15s}
+@keyframes stack-rise{
+  0%,70%,100%{translate:0 0;background:#ed713b}
+  33%{translate:0 -5px;background:#ffe3c6}
+}

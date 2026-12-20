@@ -1,4 +1,5 @@
 import './demos.css'
+import dailyNote from './daily-demo.html?raw'
 
 type Sample = (host: HTMLElement) => void
 
@@ -247,7 +248,7 @@ function review(host: HTMLElement) {
 
 function daily(host: HTMLElement) {
   const frame = document.createElement('iframe')
-  frame.src = import.meta.env.BASE_URL + 'daily-demo.html'
+  frame.srcdoc = dailyNote
   frame.title = 'Sample Obsidian daily note'
   host.append(frame)
 }

@@ -1,6 +1,7 @@
 import { defineConfig } from 'vite'
 import sharp from 'sharp'
-import { profile, projects, scenes } from './src/content'
+import { profile, projects, scenes, interests, research } from './src/content'
+import { showResume } from './src/features'
 import { portfolio, resume } from './src/pages'
 
 const url = new URL(process.env.SITE_URL || 'https://edlei.dev/')
@@ -15,9 +16,9 @@ const previews = Promise.all(scenes.map(async (scene, i) => {
     .toBuffer()
   return 'data:image/webp;base64,' + data.toString('base64')
 }))
-const { name, role, email, github, bio, skills, research, mission } = profile
+const { name, role, email, github, bio, skills, focus, mission } = profile
 const canonical = url.href
-const summary = [bio, mission, research].filter(Boolean).join(' ')
+const summary = [bio, mission].filter(Boolean).join(' ')
 const person = {
   '@type': 'Person',
   '@id': canonical + '#person',
@@ -26,7 +27,7 @@ const person = {
   url: canonical,
   email,
   sameAs: [github],
-  knowsAbout: skills,
+  knowsAbout: [...interests, ...skills],
   description: bio,
   homeLocation: { '@type': 'Place', name: profile.location },
   affiliation: { '@type': 'CollegeOrUniversity', name: 'University of Washington' },
@@ -34,10 +35,11 @@ const person = {
 }
 const vocabulary = 'https://schema.org'
 const llms = [
-  `# ${name} — ${role}`,
+  `# ${name} — ${focus}`,
   `> ${summary}`,
-  skills.join(', '),
-  `[Résumé](${url}resume/) · [GitHub](${github}) · ${email}`,
+  `## [Research](${url}#research)`,
+  research.map(({ title, url }) => url ? `- [${title}](${url})` : `- ${title}`).join('\n'),
+  [showResume && `[Résumé](${url}resume/)`, `[GitHub](${github})`, email].filter(Boolean).join(' · '),
   '## Projects',
   projects
     .map(
@@ -48,11 +50,12 @@ const llms = [
   '## Profile',
   `- [Person (JSON-LD)](${url}person.jsonld)\n- [Portfolio](${url})`,
 ].join('\n\n')
+const pages = showResume ? ['', 'resume/'] : ['']
 const files = {
   'llms.txt': llms,
   'person.jsonld': JSON.stringify({ '@context': vocabulary, ...person }, null, 2) + '\n',
   'robots.txt': `User-agent: *\nAllow: /\nSitemap: ${url}sitemap.xml\n`,
-  'sitemap.xml': `<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${['', 'resume/'].map((path) => `<url><loc>${url}${path}</loc></url>`).join('')}</urlset>`,
+  'sitemap.xml': `<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${pages.map((path) => `<url><loc>${url}${path}</loc></url>`).join('')}</urlset>`,
 }
 const schema = {
   '@context': vocabulary,
@@ -71,7 +74,8 @@ const schema = {
 
 export default defineConfig({
   base,
-  build: { rollupOptions: { input: ['index.html', 'resume/index.html'] } },
+  appType: 'mpa',
+  build: { rollupOptions: { input: pages.map(path => path + 'index.html') } },
   plugins: [
     {
       name: 'portfolio',
@@ -79,7 +83,8 @@ export default defineConfig({
         order: 'pre',
         async handler(html, context) {
           const cv = context.path.includes('/resume/')
-          const title = `${name} — ${role}${cv ? ' | Résumé' : ''}`
+          if (cv && !showResume) return ''
+          const title = `${name} — ${focus}${cv ? ' | Résumé' : ''}`
           return html
             .replace(
               '<!-- metadata -->',
@@ -107,6 +112,11 @@ export default defineConfig({
           const path = requestPath.slice(
             requestPath.startsWith(base) ? base.length : 1,
           ) as keyof typeof files
+          if (!showResume && /^resume(?:\/|$)/i.test(path)) {
+            res.statusCode = 404
+            res.end()
+            return
+          }
           if (!Object.hasOwn(files, path)) return next()
           res.setHeader(
             'Content-Type',

@@ -1,3 +1,4 @@
+import { scenes } from './content'
 import {
   AdditiveBlending,
   BoxGeometry,
@@ -203,19 +204,19 @@ export function exterior(map: Texture, { glow }: Materials) {
 
 // Per room: end of the near wall, span of the distant window, distance
 // to the front of the furniture in the bottom of the frame.
-const layouts = [
-  [270, 690, 960, 320],
-  [250, 635, 960, 385],
-  [315, 450, 960, 317],
-  [315, 325, 555, 320],
-  [320, 430, 960, 355],
-  [320, 750, 960, 345],
-  [310, 700, 960, 335],
-]
+const layouts: Record<string, number[]> = {
+  studio: [270, 690, 960, 320],
+  library: [250, 635, 960, 385],
+  commons: [315, 450, 960, 317],
+  study: [315, 325, 555, 320],
+  observatory: [320, 430, 960, 355],
+  workshop: [320, 750, 960, 345],
+  research: [310, 700, 960, 335],
+}
 export function room(index: number, map: Texture, { glow, concrete }: Materials) {
   const scene = new Scene()
   const roof = index === 8
-  const [wall, left, right, desk] = layouts[index - 1] ?? [0, 0, 960, 520]
+  const [wall, left, right, desk] = layouts[scenes[index]] ?? [0, 0, 960, 520]
   const xs = range(0, 97, 10),
     ys = range(0, 55, 10)
   surface(scene, map, xs, ys, (x, y) => {

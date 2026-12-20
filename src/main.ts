@@ -1,11 +1,11 @@
 /// <reference types="vite/client" />
+import { showDemos } from './features'
 import { setupInput } from './input'
 
 const root = document.documentElement
 const floors = Array.from(document.querySelectorAll<HTMLElement>('main section'))
 const get = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T
 const directory = get<HTMLDialogElement>('directory')
-const demo = get<HTMLDialogElement>('demo')
 const next = get<HTMLAnchorElement>('next')
 const motion = get('motion')
 const reduced = matchMedia('(prefers-reduced-motion: reduce)')
@@ -117,7 +117,7 @@ function active(i: number) {
   get('floor').textContent = '0' + i
   next.href = '#' + floors[(i + 1) % floors.length].id
   next.lastElementChild!.textContent =
-    i === 0 ? 'Scroll to enter' : i === 8 ? 'Back to ground' : 'Next floor'
+    i === 0 ? 'Explore research' : i === 8 ? 'Back to ground' : 'Next floor'
   next.classList.toggle('back', i === 8)
   links.forEach((a, j) => {
     if (i === j) a.setAttribute('aria-current', 'location')
@@ -149,49 +149,54 @@ document.querySelectorAll('[data-index]').forEach((btn) =>
     directory.showModal()
   }),
 )
-for (const dialog of [demo, directory]) {
+function dismissOnClick(dialog: HTMLDialogElement) {
   dialog.addEventListener('click', (e) => {
     if ((e.target as Element).closest('[data-close],a') || e.target === dialog) dialog.close()
   })
 }
+dismissOnClick(directory)
 
-const sample = get('sample')
-const projects = [...document.querySelectorAll<HTMLButtonElement>('section [data-demo]')]
-const titles = projects.map((button) => button.closest('section')!.querySelector('h2')!.textContent!)
-let selected = 0
-async function showDemo(index: number) {
-  selected = (index + projects.length) % projects.length
-  const id = projects[selected].dataset.demo!
-  get('demo-title').textContent = titles[selected]
-  get('demo-count').textContent = `Sample demo · 0${selected + 1} / 0${projects.length}`
-  get('next-demo').querySelector('span')!.textContent = titles[(selected + 1) % projects.length]
-  const host = document.createElement('div')
-  sample.replaceChildren(host)
-  host.setAttribute('role', 'status')
-  host.textContent = 'Loading demo…'
-  if (!demo.open) demo.showModal()
-  demo.scrollTop = 0
-  try {
-    const { demos } = await import('./demos')
-    if (!host.isConnected || !demo.open) return
-    host.removeAttribute('role')
-    host.replaceChildren()
-    demos[id](host)
-  } catch {
-    host.textContent = 'Demo unavailable. Check your connection and reopen it.'
-    return
+if (showDemos) {
+  const demo = get<HTMLDialogElement>('demo')
+  dismissOnClick(demo)
+  const sample = get('sample')
+  const projects = [...document.querySelectorAll<HTMLButtonElement>('section [data-demo]')]
+  const titles = projects.map((button) => button.closest('section')!.querySelector('h2')!.textContent!)
+  let selected = 0
+  async function showDemo(index: number) {
+    selected = (index + projects.length) % projects.length
+    const id = projects[selected].dataset.demo!
+    get('demo-title').textContent = titles[selected]
+    get('demo-count').textContent = `Sample demo · 0${selected + 1} / 0${projects.length}`
+    get('next-demo').querySelector('span')!.textContent = titles[(selected + 1) % projects.length]
+    const host = document.createElement('div')
+    sample.replaceChildren(host)
+    host.setAttribute('role', 'status')
+    host.textContent = 'Loading demo…'
+    if (!demo.open) demo.showModal()
+    demo.scrollTop = 0
+    try {
+      const { demos } = await import('./demos')
+      if (!host.isConnected || !demo.open) return
+      host.removeAttribute('role')
+      host.replaceChildren()
+      demos[id](host)
+    } catch {
+      host.textContent = 'Demo unavailable. Check your connection and reopen it.'
+      return
+    }
+    if (id === 'midnight') host.querySelector('button')!.focus({ preventScroll: true })
   }
-  if (id === 'midnight') host.querySelector('button')!.focus({ preventScroll: true })
+  get('next-demo').onclick = () => showDemo(selected + 1)
+  get('prev-demo').onclick = () => showDemo(selected - 1)
+  demo.addEventListener('close', () => sample.replaceChildren())
+  document.querySelectorAll<HTMLButtonElement>('[data-demo]').forEach((button) => {
+    button.onclick = () => {
+      if (directory.open) directory.close()
+      showDemo(projects.findIndex((project) => project.dataset.demo === button.dataset.demo))
+    }
+  })
 }
-get('next-demo').onclick = () => showDemo(selected + 1)
-get('prev-demo').onclick = () => showDemo(selected - 1)
-demo.addEventListener('close', () => sample.replaceChildren())
-document.querySelectorAll<HTMLButtonElement>('[data-demo]').forEach((button) => {
-  button.onclick = () => {
-    if (directory.open) directory.close()
-    showDemo(projects.findIndex((project) => project.dataset.demo === button.dataset.demo))
-  }
-})
 
 let position = 0
 let frame = 0
@@ -205,6 +210,13 @@ function schedule() {
 function showStage(visible: boolean) {
   if (visible === immersive) return
   immersive = visible
+  const splash = get('splash')
+  if (visible && !splash.hidden && !splash.classList.contains('opening')) {
+    splash.classList.add('opening')
+    // The exit runs only after the first successful render. Always release
+    // the overlay, including when CSS animations are disabled or interrupted.
+    setTimeout(() => { splash.hidden = true }, 850)
+  }
   if (!visible && !paused) movePosters()
   root.classList.toggle('immersive', visible)
 }
@@ -284,7 +296,8 @@ function update() {
   get('stage').style.setProperty('--shade', String(Math.max(0, shade)))
   root.classList.toggle('approaching', position > 0.07)
   root.classList.toggle('roof', position >= 7.88)
-  root.classList.toggle('workshop', current === 6)
+  root.classList.toggle('workshop', floors[current].dataset.scene === 'workshop')
+  root.classList.toggle('research', floors[current].id === 'research')
   root.classList.toggle('inside', position > 0.265 && position < 7.88)
   // Long directory jumps take the express lift. Playing every stair turn
   // in one native anchor scroll would spin the camera several times.
@@ -301,6 +314,7 @@ function update() {
   })
 }
 function fallback() {
+  get('splash').hidden = true
   tower?.(position, false)
   tower = undefined
   showStage(false)
@@ -340,7 +354,10 @@ function setMotion(stop: boolean) {
   root.classList.toggle('moving', !paused)
   motion.setAttribute('aria-label', paused ? 'Enable motion' : 'Pause motion')
   motion.title = motion.getAttribute('aria-label')!
-  if (paused) interruptFlight()
+  if (paused) {
+    get('splash').hidden = true
+    interruptFlight()
+  }
   if (frame) cancelAnimationFrame(frame)
   update()
   if (!paused) void enhance()
