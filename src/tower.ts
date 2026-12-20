@@ -60,8 +60,7 @@ export function createTower(
 
   function load(i: number) {
     const img = images[i]
-    if (!img || loading.has(i) || failed.has(i) || cache.has(i)) return
-    img.loading = 'eager'
+    if (!img?.hasAttribute('src') || loading.has(i) || failed.has(i) || cache.has(i)) return
     const src = img.currentSrc
     loading.add(i)
     img
@@ -175,8 +174,10 @@ export function createTower(
       if (Math.abs(nearest - i) > 1) dispose(i)
     })
     load(nearest)
-    load(nearest + 1)
-    load(nearest - 1)
+    if (position < 1 && position > 0) {
+      load(0)
+      load(1)
+    }
     const outside = position < 0.72
     const showRoom = position > 0.29
     const front = cache.get(0),
@@ -198,7 +199,7 @@ export function createTower(
   }
   canvas.addEventListener('webglcontextlost', fail)
   window.addEventListener('pointermove', (event) => {
-    if (event.pointerType !== 'mouse') return
+    if (event.pointerType === 'touch' || event.buttons) return
     pointerX = (event.clientX / innerWidth) * 2 - 1
     pointerY = (event.clientY / innerHeight) * 2 - 1
   })

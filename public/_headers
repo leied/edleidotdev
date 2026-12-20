@@ -1,0 +1,4 @@
+/person.jsonld
+  Content-Type: application/ld+json
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable

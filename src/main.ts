@@ -1,5 +1,5 @@
 /// <reference types="vite/client" />
-import { demos } from './demos'
+import { setupInput } from './input'
 
 const root = document.documentElement
 const floors = Array.from(document.querySelectorAll<HTMLElement>('main section'))
@@ -9,8 +9,24 @@ const demo = get<HTMLDialogElement>('demo')
 const next = get<HTMLAnchorElement>('next')
 const motion = get('motion')
 const reduced = matchMedia('(prefers-reduced-motion: reduce)')
-const dataSaver = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData
-let paused = reduced.matches || !!dataSaver
+const { connection } = navigator as Navigator & {
+  connection?: { saveData?: boolean; effectiveType?: string; downlink?: number }
+}
+let lite =
+  !!connection?.saveData ||
+  ['slow-2g', '2g', '3g'].includes(connection?.effectiveType ?? '') ||
+  (connection?.downlink ?? Infinity) < 1.5
+let paused = reduced.matches || lite
+let manual = false
+root.classList.toggle('lite', lite)
+const images = floors.map((el) => el.querySelector<HTMLImageElement>('picture > img')!)
+
+function requestScene(i: number) {
+  const img = images[i]
+  if (!img || img.hasAttribute('src')) return
+  const width = lite || innerWidth <= 760 ? 960 : 1672
+  img.src = import.meta.env.BASE_URL + 'scenes/' + floors[i].dataset.scene + '-' + width + '.webp'
+}
 let current = -1
 
 root.classList.add('js')
@@ -74,7 +90,7 @@ const sample = get('sample')
 const projects = [...document.querySelectorAll<HTMLButtonElement>('section [data-demo]')]
 const titles = projects.map((button) => button.closest('section')!.querySelector('h2')!.textContent!)
 let selected = 0
-function showDemo(index: number) {
+async function showDemo(index: number) {
   selected = (index + projects.length) % projects.length
   const id = projects[selected].dataset.demo!
   get('demo-title').textContent = titles[selected]
@@ -82,9 +98,20 @@ function showDemo(index: number) {
   get('next-demo').querySelector('span')!.textContent = titles[(selected + 1) % projects.length]
   const host = document.createElement('div')
   sample.replaceChildren(host)
-  demos[id](host)
+  host.setAttribute('role', 'status')
+  host.textContent = 'Loading demo…'
   if (!demo.open) demo.showModal()
   demo.scrollTop = 0
+  try {
+    const { demos } = await import('./demos')
+    if (!host.isConnected || !demo.open) return
+    host.removeAttribute('role')
+    host.replaceChildren()
+    demos[id](host)
+  } catch {
+    host.textContent = 'Demo unavailable. Check your connection and reopen it.'
+    return
+  }
   if (id === 'midnight') host.querySelector('button')!.focus({ preventScroll: true })
 }
 get('next-demo').onclick = () => showDemo(selected + 1)
@@ -121,6 +148,9 @@ function update() {
   const el = floors[index]
   const fraction = Math.max(0, 1 - (el.offsetTop + el.offsetHeight - scrollY) / innerHeight)
   position = Math.min(8, index + fraction)
+  // Limit fetches to the visible floor and the one being entered.
+  requestScene(index)
+  if (fraction > 0) requestScene(index + 1)
   if (Math.round(position) !== current) active(Math.round(position))
   root.style.setProperty('--progress', String(position / 8))
   const shade = Math.min(1, (position - 0.17) / 0.17, (7.65 - position) / 0.15)
@@ -153,20 +183,22 @@ async function setMotion(stop: boolean) {
     loading = true
     try {
       const { createTower } = await import('./tower')
-      tower = createTower(
-        get('stage'),
-        floors.map((el) => el.querySelector('img')!),
-        showStage,
-        fallback,
-      )
+      tower = createTower(get('stage'), images, showStage, fallback)
     } catch {
       fallback()
     }
   }
   schedule()
 }
-motion.onclick = () => setMotion(!paused)
-reduced.onchange = () => setMotion(reduced.matches)
+motion.onclick = () => {
+  manual = true
+  void setMotion(!paused)
+}
+reduced.onchange = () => {
+  manual = true
+  void setMotion(reduced.matches || lite)
+}
+setupInput(document.querySelector('main')!, floors)
 window.addEventListener('scroll', schedule, { passive: true })
 window.addEventListener('resize', schedule)
 document.addEventListener('visibilitychange', schedule)
@@ -191,4 +223,24 @@ document.addEventListener('focusin', (e) => {
   }
 })
 schedule()
-void setMotion(paused)
+
+// Paint the reading path before fetching Three.js. Poster latency also covers
+// browsers without network hints. An explicit motion choice always wins.
+async function enhance() {
+  if (paused) return setMotion(true)
+  await images[0].decode().catch(() => {})
+  if (manual) return
+  if (performance.now() > 2500) {
+    lite = true
+    root.classList.add('lite')
+    return setMotion(true)
+  }
+  if (innerWidth > 960 && scrollY < innerHeight)
+    images[0].src = import.meta.env.BASE_URL + 'scenes/exterior-1672.webp'
+  const start = () => {
+    if (!manual) void setMotion(false)
+  }
+  if (window.requestIdleCallback) window.requestIdleCallback(start, { timeout: 1000 })
+  else setTimeout(start, 100)
+}
+void enhance()

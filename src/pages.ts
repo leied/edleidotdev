@@ -50,8 +50,9 @@ export function portfolio(base: string) {
     <main>${scenes.map((scene,i)=>`
       <section id="${ids[i]}" data-scene="${scene}" tabindex="-1">
         <picture aria-hidden="true">
-          <source media="(max-width: 760px)" srcset="/scenes/${scene}-960.webp">
-          <img alt="" src="/scenes/${scene}-1672.webp" ${i?'loading="lazy"':'fetchpriority="high"'}>
+          ${i ? `<img alt="" decoding="async">
+          <noscript><img alt="" src="/scenes/${scene}-960.webp" loading="lazy"></noscript>`
+          : '<img alt="" src="/scenes/exterior-960.webp" fetchpriority="high">'}
         </picture>
         <div class="copy">${copy(i, base)}</div>
         ${i===0?`<a id="entry" href="#embedidraw" aria-label="Enter the drawing studio"><span>Drawing studio ${arrow}</span></a>`:''}

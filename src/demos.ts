@@ -10,7 +10,11 @@ function drawing(host: HTMLElement) {
   ]
   host.innerHTML = `
     <div class="draft">
-      <div class="sample-tools"><button aria-pressed="true">Allow edits</button><button>Reset</button></div>
+      <div class="sample-tools">
+        <button aria-pressed="true" aria-label="Allow edits">Edit</button>
+        <button aria-pressed="false" aria-label="Draw over floors">Pen</button>
+        <button>Undo</button><button>Reset</button>
+      </div>
       <svg viewBox="0 0 400 260" aria-label="Tower sketch" role="group">
         <ellipse cx="206" cy="213" rx="108" ry="24" fill="#36342b12"/>
         ${floors
@@ -26,10 +30,15 @@ function drawing(host: HTMLElement) {
           </g>`,
           )
           .join('')}
+        <g class="ink" stroke="#2456b1" stroke-linecap="round" fill="none" pointer-events="none"></g>
       </svg>
       <div class="hint" role="status"></div>
     </div>`
-  const [toggle, reset] = host.querySelectorAll('button')
+  const [toggle, pen, undo, reset] = host.querySelectorAll('button')
+  const board = host.querySelector('svg')!
+  const ink = board.querySelector<SVGGElement>('.ink')!
+  const history: (() => void)[] = []
+  let drawOver = false
   const units = host.querySelectorAll<SVGGElement>('.unit')
   const positions = floors.map(({ x, y }) => ({ x, y }))
   let editing = true
@@ -41,44 +50,127 @@ function drawing(host: HTMLElement) {
   }
   function render() {
     toggle.setAttribute('aria-pressed', String(editing))
-    host.querySelector('.hint')!.textContent = editing ? 'Drag a floor or use the arrow keys.' : 'View only'
+    toggle.textContent = editing ? 'Edit' : 'Locked'
+    pen.setAttribute('aria-pressed', String(drawOver))
+    board.classList.toggle('editable', editing)
+    board.classList.toggle('pen', drawOver)
+    host.querySelector('.hint')!.textContent = !editing
+      ? 'View only'
+      : drawOver
+        ? 'Draw anywhere on the sketch.'
+        : 'Drag a floor or draw in the space around it.'
     units.forEach((unit) => {
       unit.tabIndex = editing ? 0 : -1
       unit.setAttribute('aria-disabled', String(!editing))
     })
-    reset.disabled = !editing
+    reset.disabled = pen.disabled = !editing
+    undo.disabled = !editing || !history.length
+  }
+  function remember(change: () => void) {
+    history.push(change)
+    undo.disabled = false
   }
   toggle.onclick = () => {
+    finish()
     editing = !editing
     render()
   }
-  reset.onclick = () => floors.forEach(({ x, y }, i) => move(i, x, y))
+  pen.onclick = () => {
+    drawOver = !drawOver
+    render()
+  }
+  undo.onclick = () => {
+    finish()
+    history.pop()?.()
+    render()
+  }
+  reset.onclick = () => {
+    finish()
+    floors.forEach(({ x, y }, i) => move(i, x, y))
+    ink.replaceChildren()
+    history.length = 0
+    render()
+  }
+
+  // Hold a single pointer for a whole gesture. A pen takes precedence over
+  // an accidental first touch, and subsequent palm contacts are ignored.
+  let active: { id: number; type: string; sample: (event: PointerEvent) => void } | undefined
+  function finish(event?: PointerEvent) {
+    if (!active || (event && active.id !== event.pointerId)) return
+    const { id } = active
+    active = undefined
+    if (board.hasPointerCapture(id)) board.releasePointerCapture(id)
+  }
+  board.onpointerdown = (event) => {
+    if (!editing || !event.isPrimary || event.button !== 0) return
+    if (active) {
+      if (event.pointerType !== 'pen' || active.type !== 'touch') return
+      finish()
+      history.pop()?.()
+    }
+    event.preventDefault()
+    board.setPointerCapture(event.pointerId)
+    const inverse = board.getScreenCTM()!.inverse()
+    const point = (e: PointerEvent) => new DOMPoint(e.clientX, e.clientY).matrixTransform(inverse)
+    const start = point(event)
+    const unit = (event.target as Element).closest('.unit')
+    const i = Array.from(units).findIndex((el) => el === unit)
+    let sample: (event: PointerEvent) => void
+    if (!drawOver && i >= 0) {
+      const { x, y } = positions[i]
+      remember(() => move(i, x, y))
+      sample = (e) => {
+        const p = point(e)
+        move(i, x + p.x - start.x, y + p.y - start.y)
+      }
+    } else {
+      const stroke = document.createElementNS('http://www.w3.org/2000/svg', 'g')
+      ink.append(stroke)
+      remember(() => stroke.remove())
+      let last = start
+      let path: SVGPathElement
+      let width = 0
+      // Bound the amount of SVG data reparsed per sample on long strokes.
+      let segments = 0
+      sample = (e) => {
+        const p = point(e)
+        const size = e.pointerType === 'pen' ? 1 + Math.round(e.pressure * 8) / 2 : 3
+        if (size !== width || segments >= 48) {
+          segments = 0
+          width = size
+          path = document.createElementNS('http://www.w3.org/2000/svg', 'path')
+          path.setAttribute('stroke-width', String(width))
+          path.setAttribute('d', 'M' + last.x + ' ' + last.y)
+          stroke.append(path)
+        }
+        path.setAttribute('d', path.getAttribute('d') + 'L' + p.x.toFixed(1) + ' ' + p.y.toFixed(1))
+        segments++
+        last = p
+      }
+      sample(event)
+    }
+    active = { id: event.pointerId, type: event.pointerType, sample }
+  }
+  board.onpointermove = (e) => {
+    if (e.pointerId !== active?.id) return
+    const points = e.getCoalescedEvents?.()
+    if (points?.length) points.forEach(active.sample)
+    else active.sample(e)
+  }
+  board.onpointerup = board.onpointercancel = board.onlostpointercapture = finish
   units.forEach((unit, i) => {
     const p = positions[i]
     move(i, p.x, p.y)
-    // Invert the SVG viewport transform so dragging also works on phones.
-    const point = (e: PointerEvent) =>
-      new DOMPoint(e.clientX, e.clientY).matrixTransform(unit.ownerSVGElement!.getScreenCTM()!.inverse())
-    unit.onpointerdown = (e) => {
-      if (!editing || !e.isPrimary || e.button !== 0) return
-      const start = point(e)
-      const dx = start.x - p.x,
-        dy = start.y - p.y
-      unit.setPointerCapture(e.pointerId)
-      unit.onpointermove = (event) => {
-        if (!editing || !unit.hasPointerCapture(event.pointerId)) return
-        const cursor = point(event)
-        move(i, cursor.x - dx, cursor.y - dy)
-      }
-    }
     unit.onkeydown = (e) => {
-      if (!editing) return
+      if (!editing || !['Enter', ' ', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.key))
+        return
+      const { x, y } = p
+      remember(() => move(i, x, y))
       if (e.key === 'Enter' || e.key === ' ') {
         e.preventDefault()
         move(i, floors[i].x, floors[i].y)
         return
       }
-      if (!e.key.startsWith('Arrow')) return
       e.preventDefault()
       move(
         i,

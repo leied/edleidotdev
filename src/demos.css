@@ -23,10 +23,12 @@ nav button{font-weight:inherit;letter-spacing:-.025em}
 .draft{background:radial-gradient(#2223 .8px, transparent 1px) 50% 50%/16px 16px,#fffefa;padding:14px}
 .sample-tools{display:flex;justify-content:space-between;gap:6px}
 #sample .sample-tools button[aria-pressed=true],#sample .choices button{background:#1f211f;color:#fff}
-.sample-tools button[aria-pressed]:before{content:"";width:8px;height:8px;border-radius:50%;background:#aaa}
-.sample-tools button[aria-pressed=true]:before{background:#95e0ad}
+.sample-tools button:first-child:before{content:"";width:8px;height:8px;border-radius:50%;background:#aaa}
+.sample-tools button:first-child[aria-pressed=true]:before{background:#95e0ad}
 .draft svg{display:block;width:100%;max-height:290px;margin:auto}
-.unit[aria-disabled=false]{cursor:grab;touch-action:none}
+.draft svg.editable{touch-action:none;cursor:crosshair;user-select:none;-webkit-touch-callout:none}
+.draft svg:not(.pen) .unit[aria-disabled=false]{cursor:grab}
+#sample .sample-tools button{min-height:44px;padding:9px 13px}
 .unit[aria-disabled=false]:active{cursor:grabbing}
 .unit[aria-disabled=false]:is(:hover,:focus-visible){stroke:#ae3e0c;filter:drop-shadow(0 5px 5px #78451c38)}
 .hint,.destination{font-size:13px;text-align:center}
@@ -54,6 +56,9 @@ nav button{font-weight:inherit;letter-spacing:-.025em}
 @media(max-width:440px){
   #demo .dialog-top{margin-bottom:14px}
   .demo-nav{margin-top:10px}
-  #sample .sample-tools button{padding:8px 11px}
+  .draft{padding:10px}
+  .sample-tools{gap:3px}
+  #sample .sample-tools button{padding:7px 9px;font-size:13px}
+  .sample-tools button:first-child:before{display:none}
   #sample iframe{height:450px}
 }

@@ -20,8 +20,8 @@ header,footer{position:fixed;left:0;right:0;z-index:4;display:flex;align-items:c
 header>*,footer>*{pointer-events:auto}
 header{top:clamp(21px,4.5vh,60px);color:var(--text);transition:color .25s}
 .inside{--text:#fff;--reverse:var(--ink)}
-.brand{font-size:clamp(22px,1.75vw,34px);font-weight:800;letter-spacing:-.065em;gap:10px}
-.brand span{mask:url('/mark.svg') center / contain no-repeat;background:currentColor;width:1.35em;height:1.52em}
+.brand{font-size:clamp(17px,1.25vw,21px);font-weight:800;letter-spacing:-.055em;gap:7px;min-height:44px}
+.brand span{mask:url('/mark.svg') center / contain no-repeat;background:currentColor;width:1.08em;height:1.2em}
 nav{display:flex;align-items:center;gap:clamp(24px,3vw,72px)}
 nav a{gap:4px;padding:8px 0;letter-spacing:-.025em}
 nav .icon{width:15px}
@@ -137,7 +137,7 @@ dialog h2{font-size:32px;letter-spacing:-.05em}
   h1{font-size:18vw;margin:.12em 0 .15em -.045em}
   .location{font-size:10px;letter-spacing:.05em;gap:6px}
   .role{font-size:clamp(24px,6vw,38px)}
-  .brand{font-size:20px;gap:6px}
+  .brand{font-size:16px;gap:5px}
   .contact{font-size:13px;padding:12px 15px;gap:7px}
   .js .mobile-menu.js-only{margin-left:9px;width:40px;height:40px}
   header{top:24px}
@@ -162,7 +162,7 @@ dialog h2{font-size:32px;letter-spacing:-.05em}
   #about img{object-position:25% center}
   #about:after{background:linear-gradient(#fff5,#fffc 62%,transparent 80%,#000a)}
 }
-@media(max-width:380px){.track,.index .mono:last-child{display:none}.brand{font-size:17px}.contact{padding:11px}.links{gap:11px}}
+@media(max-width:380px){.track,.index .mono:last-child{display:none}.brand{font-size:15px}.contact{padding:11px}.links{gap:11px}}
 @media(max-height:620px) and (orientation:landscape){
   section{min-height:100svh;padding:80px var(--gutter)}
   #top .copy{margin:0;transform:none}
@@ -184,6 +184,13 @@ dialog h2{font-size:32px;letter-spacing:-.05em}
 
 
 section picture{overflow:hidden}
+section img:not([src]){display:none}
+.lite .level{--photo:linear-gradient(135deg,#554840,#ab9379)!important}
+@media(pointer:coarse){
+  .index,.links a,.demo-button,.js .mobile-menu.js-only,#motion{min-height:44px}
+  .js .mobile-menu.js-only,#motion{min-width:44px}
+}
+#sample [role=status]:only-child{padding-block:28px}
 #everything{padding-block: max(96px,13svh)}
 @media(max-height:760px){
   #everything h2{font-size:clamp(34px,4.7vw,52px)}
