@@ -1,0 +1,84 @@
+import { profile as me, featured, projects, other, rooms, scenes, type Project } from './content'
+
+const paths = {
+  upRight: 'M5 19 19 5M6 5h13v13',
+  down: 'M12 3v18m-8-8 8 8 8-8',
+  menu: 'M2 8h20M2 16h20',
+  close: 'M5 5l14 14M5 19 19 5',
+  layers: 'm2 7 10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5',
+  pause: 'M8 5v14m8-14v14',
+  play: 'M6 4v16l13-8z',
+  pin: 'M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0ZM15 10a3 3 0 1 1-6 0 3 3 0 1 1 6 0Z',
+}
+function icon(key: keyof typeof paths) {
+  return `<svg class="icon ${key}" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="${paths[key]}"/></svg>`
+}
+const arrow = icon('upRight')
+const links = (p: Project) => p.links.map(([text,href]) => `<a href="${href}" aria-label="${p.name} — ${text}">${text}${arrow}</a>`).join('')
+const contact = `<a href="mailto:${me.email}">${me.email}${arrow}</a><a href="${me.github}">GitHub${arrow}</a>`
+const ids = ['top', ...featured.map(p=>p.id), 'everything', 'research', 'about']
+const names = ['Overview', ...featured.map(p=>p.name), 'Everything else', 'Research', 'About & contact']
+
+function copy(i: number, base: string) {
+  const p = featured[i-1]
+  if (!i) return `
+    <div class="location mono">${icon('pin')}${me.location}<span></span><time></time></div>
+    <h1>${me.name}<b aria-hidden="true">.</b></h1>
+    <p class="role">${me.role}</p>`
+
+  const label = `<div class="eyebrow mono"><span>0${i}</span> / ${rooms[i]}</div>`
+  if (p) return `${label}<h2>${p.name}</h2><p>${p.description}</p>
+    <div class="tech">${p.detail}</div><div class="links">
+    <button class="demo-button js-only" data-demo="${p.id}">${icon('play')}Demo</button>${links(p)}</div>`
+  if (i === 6) return `${label}<h2>Everything else</h2><div class="archive">${other.map(item => `
+    <article id="${item.id}"><div><h3>${item.name}</h3>${links(item)}</div><p>${item.description}</p></article>`).join('')}</div>`
+  if (i === 7) return `${label}<h2>Research<br>interests</h2><p>${me.research}</p>
+    <div class="links"><a href="mailto:${me.email}">Discuss research ${arrow}</a></div>`
+  return `${label}<h2>About me</h2><p>${me.bio}</p>${me.mission ? `<p>${me.mission}</p>` : ''}
+    <div class="links">${contact}<a href="${base}resume/">Résumé ${arrow}</a></div>`
+}
+
+export function portfolio(base: string) {
+  return `<a href="#embedidraw" class="skip">Skip to work</a>
+    <div id="stage" aria-hidden="true"></div>
+    <header>
+      <a class="brand" href="#top" aria-label="Edward L home"><span></span>edlei.dev</a>
+      <nav aria-label="Main"><a href="#embedidraw">Work</a><a href="#research">Research</a><a href="#about">About</a><a href="${base}resume/">Résumé${arrow}</a></nav>
+      <a class="contact" href="mailto:${me.email}">Get in touch ${arrow}</a>
+      <button class="mobile-menu js-only" aria-label="Open navigation" data-index>${icon('menu')}</button>
+    </header>
+    <main>${scenes.map((scene,i)=>`
+      <section id="${ids[i]}" data-scene="${scene}" tabindex="-1">
+        <picture aria-hidden="true">
+          <source media="(max-width: 760px)" srcset="/scenes/${scene}-960.webp">
+          <img alt="" src="/scenes/${scene}-1672.webp" ${i?'loading="lazy"':'fetchpriority="high"'}>
+        </picture>
+        <div class="copy">${copy(i, base)}</div>
+      </section>`).join('')}</main>
+    <footer>
+      <a id="next" href="#embedidraw"><span class="circle">${icon('down')}</span><span>Scroll to enter</span></a>
+      <div class="tools js-only">
+        <button data-index class="index" aria-label="Floor index">${icon('layers')}<span class="mono" id="floor">00</span><span class="track"><span></span></span><span class="mono">08</span></button>
+        <button class="circle" id="motion" aria-label="Pause motion">${icon('pause')}${icon('play')}</button>
+      </div>
+    </footer>
+    <dialog id="directory" aria-labelledby="floor-title">
+      <div class="dialog-top"><h2 id="floor-title">Floor index</h2><button aria-label="Close" data-close>${icon('close')}</button></div>
+      ${ids.map((id,i)=>`<a href="#${id}"><small class="mono">0${i}</small>${names[i]}${arrow}</a>`).join('')}
+      <a href="${base}resume/">Résumé${arrow}</a>
+    </dialog>
+    <dialog id="demo" aria-labelledby="demo-title">
+      <div class="dialog-top"><h2 id="demo-title"></h2><button aria-label="Close" data-close>${icon('close')}</button></div>
+      <div id="sample"></div>
+    </dialog>`
+}
+
+export function resume(base: string) {
+  return `<main><a href="${base}">← Portfolio</a>
+    <h1>${me.name}</h1><strong>${me.role} · ${me.location}</strong>
+    <div class="links">${contact}</div><p>${me.bio}</p>
+    <h2>Skills</h2><p>${me.skills.join(' · ')}</p>
+    <h2>Selected projects</h2>
+    ${projects.map(p=>`<article><h3>${p.name}</h3>${links(p)}<p>${p.description}</p></article>`).join('')}
+    <h2>Research interests</h2><p>${me.research}</p></main>`
+}
