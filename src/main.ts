@@ -38,6 +38,37 @@ let current = -1
 // normal loading on arrival or when the visitor interrupts the scroll.
 let destination = -1
 let travelTimer = 0
+let flight = 0
+function interruptFlight() {
+  cancelAnimationFrame(flight)
+  flight = 0
+}
+// Give each turn of the stairs time to be seen on a single tap. Drive the
+// real scroll offset so a wheel, drag or swipe takes over at the same point.
+function followFlight(target: HTMLElement, hash?: string) {
+  interruptFlight()
+  const start = scrollY
+  const distance = target.offsetTop - start
+  const duration = Math.max(700, Math.min(3100, 2900 * Math.abs(distance) / innerHeight))
+  const began = performance.now()
+  function advance(now: number) {
+    const t = Math.min(1, Math.max(0, (now - began) / duration))
+    const u = t < 0.15 ? t * t / 0.3 : t > 0.85 ? 0.85 - (1 - t) ** 2 / 0.3 : t - 0.075
+    window.scrollTo({ top: start + distance * u / 0.85, behavior: 'instant' })
+    if (t < 1) flight = requestAnimationFrame(advance)
+    else {
+      flight = 0
+      if (hash) {
+        if (location.hash !== hash) history.pushState(null, '', hash)
+        target.focus({ preventScroll: true })
+      }
+    }
+  }
+  flight = requestAnimationFrame(advance)
+}
+for (const type of ['pointerdown', 'touchstart', 'wheel', 'keydown', 'popstate']) {
+  window.addEventListener(type, interruptFlight, { passive: true })
+}
 function endTravel() {
   if (destination < 0) return
   destination = -1
@@ -51,6 +82,13 @@ document.addEventListener('click', (event) => {
   endTravel()
   if (!target) return
   const i = floors.indexOf(target)
+  interruptFlight()
+  if (!paused && i >= 0 && link.hash === '#' + target.id && Math.abs(i - position) <= 1.01) {
+    event.preventDefault()
+    requestScene(i)
+    followFlight(target, link.hash)
+    return
+  }
   if (i < 0 || Math.abs(i - current) <= 1) return
   destination = i
   requestScene(i)
@@ -174,18 +212,56 @@ function showStage(visible: boolean) {
 // camera running until all textures needed for this frame are on the GPU.
 const pictures = images.map((img) => img.parentElement!)
 const clamp = (value: number) => Math.min(1, Math.max(0, value))
+function smooth(t: number) {
+  const x = clamp(t)
+  return x * x * (3 - 2 * x)
+}
+const ascent = get('ascent')
+const altitude = get('altitude')
+const roomName = get('room-name')
+const levelName = get('level-name')
+const names = floors.map(floor => floor.querySelector('.eyebrow')?.textContent?.split(' / ')[1])
+function wayfinding() {
+  const level = Math.floor(position)
+  const t = position - level
+  const height = 4 * (level + smooth((t - 0.3) / 0.4))
+  const opacity = level ? smooth((t - 0.1) / 0.13) * smooth((0.92 - t) / 0.12) : 0
+  ascent.style.opacity = String(opacity)
+  get('stage').style.setProperty('--travel', String(opacity))
+  if (!opacity) return
+  altitude.textContent = height.toFixed(1).padStart(4, '0') + ' M'
+  ascent.style.setProperty('--ticks', (height % 1) * 50 + 'px')
+  const title = names[level + 1]!
+  if (roomName.textContent !== title) {
+    levelName.textContent = 'Floor 0' + (level + 1)
+    roomName.textContent = title
+  }
+  const reveal = smooth((t - 0.42) / 0.13) * smooth((0.77 - t) / 0.08)
+  ascent.style.setProperty('--reveal', String(reveal))
+}
 function movePosters() {
   const index = Math.floor(position)
   const fraction = position - index
+  const lift = smooth((fraction - 0.2) / 0.6)
+  get('stage').style.setProperty('--lift', String(index ? lift : 0))
   pictures.forEach((picture, i) => {
     const active = i === index || (i === index + 1 && fraction > 0)
     picture.classList.toggle('in-frame', active)
     if (!active) return
-    const delta = position - i
-    const tilt = delta * 5
-    const zoom = i === 0 ? 1 + Math.min(fraction, 0.64) ** 2 * 3 : 1.12 - 0.1 * Math.abs(delta)
-    picture.style.transform = `perspective(110vh) translateY(${delta * 7}%) rotateX(${tilt}deg) scale(${zoom})`
-    picture.style.opacity = String(i === index ? 1 : clamp((fraction - 0.32) / 0.32))
+    if (index === 0) {
+      const zoom = i ? 1.12 : 1 + Math.min(fraction, 0.64) ** 2 * 3
+      picture.style.transform = `scale(${zoom})`
+      if (i) {
+        const edge = (1 - smooth((fraction - 0.23) / 0.47)) * 100
+        picture.style.clipPath = `inset(${edge * 0.68}% ${edge * 0.18}% ${edge * 0.32}% ${edge * 0.82}%)`
+      }
+    } else {
+      // A cutaway lift for browsers without WebGL. Both rooms move as a
+      // single stack, separated by a solid illuminated floor.
+      const delta = lift - (i - index)
+      picture.style.clipPath = ''
+      picture.style.transform = `translateY(${delta * 125}%) scale(1.12)`
+    }
   })
 }
 function update() {
@@ -204,18 +280,21 @@ function update() {
   } else if (Math.abs(position - destination) < 0.01) endTravel()
   if (Math.round(position) !== current) active(Math.round(position))
   root.style.setProperty('--progress', String(position / 8))
-  const shade = Math.min(1, (position - 0.17) / 0.17, (7.78 - position) / 0.2)
+  const shade = Math.min(1, (position - 0.17) / 0.17, (7.93 - position) / 0.075)
   get('stage').style.setProperty('--shade', String(Math.max(0, shade)))
   root.classList.toggle('approaching', position > 0.07)
-  root.classList.toggle('roof', position >= 7.63)
+  root.classList.toggle('roof', position >= 7.88)
   root.classList.toggle('workshop', current === 6)
-  root.classList.toggle('inside', position > 0.265 && position < 7.63)
-  tower?.(position, !paused)
+  root.classList.toggle('inside', position > 0.265 && position < 7.88)
+  // Long directory jumps take the express lift. Playing every stair turn
+  // in one native anchor scroll would spin the camera several times.
+  tower?.(position, !paused && destination < 0)
   if (paused) return
+  wayfinding()
   if (!immersive) movePosters()
   copies.forEach((copy, i) => {
     const distance = Math.abs(position - i)
-    const visible = Math.min(1, Math.max(0, ((i === 0 ? 0.24 : 0.36) - distance) / (i === 0 ? 0.13 : 0.18)))
+    const visible = smooth(((i === 8 ? 0.13 : i ? 0.22 : 0.24) - distance) / 0.125)
     copy.style.opacity = String(visible)
     copy.style.pointerEvents = visible > 0.2 ? 'auto' : 'none'
     copy.style.translate = visible ? `0 ${(position - i) * innerHeight * 0.81}px` : ''
@@ -261,14 +340,14 @@ function setMotion(stop: boolean) {
   root.classList.toggle('moving', !paused)
   motion.setAttribute('aria-label', paused ? 'Enable motion' : 'Pause motion')
   motion.title = motion.getAttribute('aria-label')!
-  if (paused) tower?.(position, false)
+  if (paused) interruptFlight()
   if (frame) cancelAnimationFrame(frame)
   update()
   if (!paused) void enhance()
 }
 motion.onclick = () => setMotion(!paused)
 reduced.onchange = () => setMotion(reduced.matches)
-setupInput(document.querySelector('main')!, floors)
+setupInput(document.querySelector('main')!, floors, followFlight)
 window.addEventListener('scroll', schedule, { passive: true })
 window.addEventListener('resize', schedule)
 document.addEventListener('visibilitychange', schedule)

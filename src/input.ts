@@ -1,6 +1,6 @@
 // Keep native touch scrolling and pinch zoom. Tablets that send a pen or
 // mouse drag over the scenery need a fallback when the browser doesn't pan.
-export function setupInput(main: HTMLElement, floors: HTMLElement[]) {
+export function setupInput(main: HTMLElement, floors: HTMLElement[], follow: (floor: HTMLElement) => void) {
   let drag: { id: number; y: number; scroll: number } | undefined
   let settleTimer = 0
   let swipe = false
@@ -18,7 +18,12 @@ export function setupInput(main: HTMLElement, floors: HTMLElement[]) {
     if (!next) return
     const remaining = next.offsetTop - scrollY
     if (remaining < innerHeight * 0.17 || remaining > innerHeight * 0.83) return
-    window.scrollTo({ top: next.offsetTop - (remaining > innerHeight / 2 ? innerHeight : 0) })
+    const target = remaining > innerHeight / 2 ? floors[floors.indexOf(next) - 1] : next
+    // A tall project list may extend beyond the viewport. Keep its lower
+    // edge in view when settling back onto that landing.
+    if (target !== next && target.offsetHeight > innerHeight + 1)
+      window.scrollTo({ top: next.offsetTop - innerHeight })
+    else follow(target)
   }
 
   function scheduleSettle() {

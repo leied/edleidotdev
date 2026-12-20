@@ -218,12 +218,14 @@ export function room(index: number, map: Texture, { glow, concrete }: Materials)
   const xs = range(0, 97, 10),
     ys = range(0, 55, 10)
   surface(scene, map, xs, ys, (x, y) => {
-    if (roof) return Math.max(-600, (y - 500) * 3)
-    if (x < wall) return 115
+    // Keep the projection near the opening. A deep relief seen sideways
+    // through the door would bend the window frames during a turn.
+    if (roof) return 211 + Math.max(-15, (y - 500) * 0.15)
+    if (x < wall) return 225
     const windowDepth = Math.min(1, Math.max(0, Math.min(x - left, right === 960 ? 100 : right - x) / 40))
-    const far = -145 * windowDepth
+    const far = -9 * windowDepth
     const near = Math.min(1, Math.max(0, (y - desk + 40) / 170))
-    return (far * (1 - near) + near * 160) * Math.min(1, y / 110)
+    return 210 + (far * (1 - near) + near * 18) * Math.min(1, y / 110)
   })
   const float = atmosphere(scene, glow, roof)
   if (!roof) {
@@ -247,46 +249,4 @@ export function room(index: number, map: Texture, { glow, concrete }: Materials)
     box(scene, 0, -252, 220, 1200, 85, 50, '#564f48', concrete)
   }
   return { scene, animate: float }
-}
-
-export function floorSlab({ glow, concrete }: Materials) {
-  const slab = new Group()
-  box(slab, 0, 0, 642, 1400, 198, 220, '#706963', concrete)
-  for (const side of [-1, 1]) {
-    box(slab, 0, side * 93, 751, 1400, 15, 8, '#100e0d')
-    box(slab, 0, side * 99, 757, 1400, 2, 2, '#ffbc73')
-    const strip = light(slab, glow, '#ff832d', 1000, 80)
-    strip.position.set(0, side * 99, 760)
-    strip.material.opacity = 0.42
-  }
-  // A small backlit wayfinding plate is readable even when the visitor
-  // parks the camera between two rooms.
-  const canvas = document.createElement('canvas')
-  canvas.width = 1024
-  canvas.height = 384
-  const c = canvas.getContext('2d')!
-  const face = new CanvasTexture(canvas)
-  face.colorSpace = SRGBColorSpace
-  box(slab, 0, 0, 754, 49, 19, 3, '#8c725d')
-  box(slab, 0, 0, 756, 48, 18, 2, 'white', face)
-  const spill = light(slab, glow, '#ffa256', 122, 47)
-  spill.position.set(0, 6, 753)
-  spill.material.opacity = 0.35
-  let current = -1
-  function label(number: number, name: string) {
-    if (current === number) return
-    current = number
-    c.fillStyle = '#171513'
-    c.fillRect(0, 0, 1024, 384)
-    c.textAlign = 'center'
-    c.fillStyle = '#ffba73'
-    c.shadowBlur = 20
-    c.shadowColor = '#ff7112'
-    c.font = 'bold 184px monospace'
-    c.fillText('0' + number, 512, 221)
-    c.font = '55px monospace'
-    c.fillText(name.toUpperCase(), 512, 322)
-    face.needsUpdate = true
-  }
-  return { slab, label }
 }

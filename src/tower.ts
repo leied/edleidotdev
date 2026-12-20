@@ -1,6 +1,6 @@
-import { LinearFilter, MathUtils, Mesh, PerspectiveCamera, Texture, WebGLRenderer, SRGBColorSpace } from 'three'
-import { rooms } from './content'
-import { exterior, floorSlab, materials, room } from './architecture'
+import { LinearFilter, MathUtils, Mesh, PerspectiveCamera, Scene, Texture, WebGLRenderer, SRGBColorSpace } from 'three'
+import { exterior, materials, room } from './architecture'
+import { rise, run, stairwell, stairZ } from './stairwell'
 
 const ease = (a: number, b: number, x: number) => MathUtils.smoothstep(x, a, b)
 const mix = MathUtils.lerp
@@ -17,7 +17,8 @@ export function createTower(
   stage.append(canvas)
   const camera = new PerspectiveCamera(30, 1, 0.5, 4000)
   const paints = materials()
-  const { slab, label } = floorSlab(paints)
+  const building = new Scene()
+  let stairs: ReturnType<typeof stairwell> | undefined
   const entry = document.getElementById('entry')!
   const cache = new Map<number, ReturnType<typeof build>>()
   const loading = new Set<number>()
@@ -25,6 +26,9 @@ export function createTower(
   let width = 0,
     height = 0,
     aspect = 1
+  let slowFrames = 0
+  let travelScale = 1
+  let lastTravel = -Infinity
   let target = 0,
     position = 0,
     active = false,
@@ -36,8 +40,8 @@ export function createTower(
     x = 0,
     y = 0
 
-  function build(i: number) {
-    const map = new Texture(images[i])
+  function build(i: number, source: HTMLImageElement) {
+    const map = new Texture(source)
     map.colorSpace = SRGBColorSpace
     // The DOM poster can be much larger than its source, especially on tall
     // screens. Three sizes mip chains from the layout width but allocates
@@ -52,13 +56,17 @@ export function createTower(
       throw new Error('Scene texture upload failed')
     }
     const model = i ? room(i, map, paints) : exterior(map, paints)
-    return { ...model, map, src: images[i].currentSrc }
+    if (i > 0) {
+      model.scene.position.y = (i - 1) * rise
+      building.add(model.scene)
+    }
+    return { ...model, map, preview: source !== images[i] }
   }
 
   function dispose(i: number) {
     const model = cache.get(i)
     if (!model) return
-    model.scene.remove(slab)
+    building.remove(model.scene)
     model.scene.traverse((child) => {
       if (child instanceof Mesh) {
         child.geometry.dispose()
@@ -69,25 +77,34 @@ export function createTower(
     cache.delete(i)
   }
 
+  // Keep the next doorway in the 3D world on slow connections. Reuse
+  // the inline still until its full-resolution texture is decoded.
+  const previews = images.map((img) => {
+    const preview = new Image()
+    const url = img.parentElement!.style.getPropertyValue('--preview')
+    preview.src = url.match(/data:image\/webp;base64,[\w+/=]+/)![0]
+    return preview
+  })
   function load(i: number) {
     const img = images[i]
-    if (!img?.hasAttribute('src') || loading.has(i) || failed.has(i) || cache.has(i)) return
-    const src = img.currentSrc
+    const cached = cache.get(i)
+    if (loading.has(i) || failed.has(i) || (cached && !cached.preview)) return
+    const full = img.complete && img.naturalWidth > 0
+    if (cached && !full) return
+    const source = full ? img : previews[i]
     loading.add(i)
-    img
-      .decode()
-      .then(() => {
-        loading.delete(i)
-        if (active && Math.abs(i - Math.round(position)) <= 1) {
-          cache.set(i, build(i))
-          schedule()
-        }
-      })
-      .catch(() => {
-        loading.delete(i)
-        if (img.currentSrc === src) failed.add(i)
-        schedule()
-      })
+    source.decode().then(() => {
+      if (active && Math.abs(i - Math.round(position)) <= 1) {
+        const model = build(i, source)
+        dispose(i)
+        cache.set(i, model)
+      }
+    }).catch(() => {
+      failed.add(i)
+    }).finally(() => {
+      loading.delete(i)
+      schedule()
+    })
   }
 
   function lens(viewHeight: number, dx = 0, dy = 0) {
@@ -130,30 +147,51 @@ export function createTower(
     renderer.render(model.scene, camera)
   }
 
-  function climb(i: number, model: ReturnType<typeof build>) {
-    const delta = position - i
-    const entering = i === 1 && delta < 0
-    const u = Math.abs(delta)
-    const pull = entering ? 1 - ease(0.61, 0.96, position) : ease(0.12, 0.44, u)
-    const travel = entering ? 0 : ease(0.33, 0.67, u)
-    const side = Math.sign(delta)
-    const shift = 640 * side * travel
+  // A continuous, reversible path. Pull out of the room, round the rail,
+  // walk the flight, turn at the far landing, then enter the next bay.
+  function climb() {
+    const level = Math.max(1, Math.floor(position))
+    const t = Math.max(0, position - level)
+    const i = Math.max(1, Math.round(position))
+    const leaving = ease(0.06, 0.28, t)
+    const arriving = ease(0.72, 0.96, t)
+    const walking = ease(0.24, 0.76, t)
+    const turn = ease(0.085, 0.29, t) - ease(0.55, 0.8, t)
+    const pull = leaving - arriving
+    const step = ease(0.30, 0.70, t)
+    const entry = 1 - ease(0.61, 0.96, position)
     const view = Math.min(523, 920 / aspect)
     const target = i === 8 ? -0.22 : i === 6 ? 0.1 : i === 5 ? 0.36 : 0.23
     const offset = Math.max(0, 930 - view * aspect) * target
-    lens(view, offset * (1 - pull))
+    const wide = Math.min(1680, 1970 / aspect)
+    lens(mix(view, wide, pull), offset * (1 - pull) * (1 - entry))
+    const side = run / 2 + 132
+    const lateral = -side * (ease(0.05, 0.23, t) + ease(0.77, 0.95, t) - 2 * walking)
+    const back = ease(0.14, 0.29, t) - ease(0.71, 0.86, t)
+    const bounce = Math.sin(20 * Math.PI * 2 * step) * 2.2
+    const elevation = (level - 1 + step) * rise
     camera.position.set(
-      x * 18 + 8 * Math.sin(time * 0.39),
-      shift - y * 10 + 4 * Math.sin(time * 0.47),
-      mix(932, 1050, pull),
+      lateral + x * 18 + 8 * Math.sin(time * 0.39),
+      elevation + bounce - y * 10 + 4 * Math.sin(time * 0.47),
+      mix(932 + entry * 118, stairZ, back),
     )
-    camera.rotation.set(0.055 * pull * (1 - 2 * travel), 0.006 * x, 0.012 * side * Math.sin(pull * Math.PI))
-    slab.visible = travel > 0
-    slab.position.y = side * 320
-    if (slab.visible) label(Math.ceil(position), rooms[Math.ceil(position)])
-    if (slab.parent !== model.scene) model.scene.add(slab)
-    model.animate(time, 0)
-    renderer.render(model.scene, camera)
+    const pitch = 0.27 * turn - 0.17 * (ease(0.53, 0.72, t) - ease(0.77, 0.96, t))
+    const yaw = -1.47 * turn + 0.62 * (ease(0.70, 0.787, t) - ease(0.787, 0.955, t))
+    camera.rotation.set(pitch, yaw + 0.006 * x, -0.018 * Math.sin(t * 2 * Math.PI), 'YXZ')
+    if (!stairs && position > 0.9 && position < 7.96) {
+      stairs = stairwell()
+      building.add(stairs.group)
+    }
+    if (stairs) {
+      stairs.group.visible = t > 0.045 && t < 0.955
+      stairs.update(level + step)
+    }
+    cache.forEach((model, index) => {
+      if (!index) return
+      model.scene.visible = index === i || (pull > 0 && (index === level || index === level + 1))
+      if (model.scene.visible) model.animate(time, 0)
+    })
+    renderer.render(building, camera)
   }
 
   function draw(now: number) {
@@ -168,28 +206,35 @@ export function createTower(
     const dt = Math.min(0.12, (now - last) / 1000)
     last = now
     time += dt
+    // Reduce the render buffer during travel on slow graphics devices.
+    // Keep DOM text and the final room at full resolution.
+    if (!idle && dt > 0.043) slowFrames++
+    else slowFrames = Math.max(0, slowFrames - 1)
+    if (slowFrames >= 5 && travelScale > 0.52) {
+      travelScale *= 0.77
+      slowFrames = 0
+    }
     const distance = Math.abs(target - position)
     position = distance > 0.35 || distance < 0.001 ? target : MathUtils.damp(position, target, 18, dt)
     x = MathUtils.damp(x, pointerX, 4, dt)
     y = MathUtils.damp(y, pointerY, 4, dt)
-    if (width !== stage.clientWidth || height !== stage.clientHeight) {
-      width = stage.clientWidth
-      height = stage.clientHeight
-      aspect = width / height
-      renderer.setPixelRatio(Math.min(devicePixelRatio, 1.6, Math.sqrt(2300000 / (width * height))))
-      renderer.setSize(width, height, false)
-      cache.forEach((model, i) => {
-        if (model.src !== images[i].currentSrc) dispose(i)
-      })
-    }
+    if (distance > 0.001) lastTravel = now
+    const coverage = now - lastTravel < 220 ? travelScale : 1
+    width = stage.clientWidth
+    height = stage.clientHeight
+    aspect = width / height
+    const ratio = Math.min(devicePixelRatio, 1.6, Math.sqrt(2300000 / (width * height))) * coverage
+    const bufferWidth = Math.round(width * ratio), bufferHeight = Math.round(height * ratio)
+    if (canvas.width !== bufferWidth || canvas.height !== bufferHeight)
+      renderer.setSize(bufferWidth, bufferHeight, false)
     const nearest = Math.round(position)
     cache.forEach((_, i) => {
       if (Math.abs(nearest - i) > 1) dispose(i)
     })
     load(nearest)
-    if (position < 1 && position > 0) {
-      load(0)
-      load(1)
+    if (position % 1 !== 0) {
+      load(Math.floor(position))
+      load(Math.ceil(position))
     }
     const outside = position < 0.72
     const showRoom = position > 0.29
@@ -201,7 +246,7 @@ export function createTower(
       return
     }
     renderer.clear()
-    if (showRoom) climb(Math.max(1, nearest), inside!)
+    if (showRoom) climb()
     if (outside) approach(front!)
     ready(true)
     schedule()

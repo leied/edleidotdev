@@ -56,7 +56,7 @@ section:after{content:"";z-index:-1;background:linear-gradient(90deg,#070706d9,#
 .moving:not(.immersive) #top picture.in-frame{transform-origin:82% 68%}
 .immersive #stage canvas{visibility:visible}
 .immersive #stage{background:#171414}
-.still picture{transform:none!important;opacity:1!important}
+.still picture{transform:none!important;clip-path:none!important}
 @media(prefers-reduced-motion:no-preference){
   html:not(.js) #top picture{animation:drift 8s ease-in-out infinite alternate}
 }
@@ -68,7 +68,7 @@ section:after{content:"";z-index:-1;background:linear-gradient(90deg,#070706d9,#
 .moving #next .down{animation:descend 2.6s ease-in-out infinite}
 @keyframes descend{0%,60%,100%{translate:0 -2px}30%{translate:0 4px}}
 .moving #stage:before,.moving #stage:after{content:"";position:absolute;inset:0;z-index:1}
-.moving #stage:before{opacity:var(--shade)}
+.moving #stage:before{opacity:calc(var(--shade) * (1 - var(--travel,0) * .83))}
 .moving #stage:after{opacity:calc(1 - var(--shade))}
 .copy{width:min(44vw,740px)}
 #top .copy{width:auto;transform:translateY(-9.5vh)}
@@ -325,4 +325,29 @@ html:not(.moving) #stage{visibility:hidden}
 }
 @media(max-width:400px){
   #directory a{font-size:14px;gap:10px}
+}
+
+/* Height marks travel with the camera. Wayfinding stays out of the tab order. */
+#ascent,.landing{display:none}
+.moving #ascent{display:block;position:fixed;inset:0;z-index:3;pointer-events:none;opacity:0;color:white;background:linear-gradient(#0a0805ab,transparent 24%,transparent 53%,#100d0aa1 93%)}
+.gauge{position:absolute;right:var(--edge);top:50%;transform:translateY(-50%);display:flex;align-items:center;gap:12px;height:min(36vh,296px)}
+.gauge:after{content:"";height:100%;width:30px;background:repeating-linear-gradient(#fff 0 1px,transparent 1px 50px) right var(--ticks) / 100% 100%,repeating-linear-gradient(#fffc 0 1px,transparent 1px 10px) right var(--ticks) / 45% 100% repeat-y;mask-image:linear-gradient(transparent,#000 30% 70%,transparent);filter:drop-shadow(0 1px 2px #0009)}
+.gauge:before{content:"";position:absolute;right:0;width:34px;height:3px;background:#ff9557;box-shadow:0 0 8px #fc6b14}
+#altitude{background:#151412c9;color:#fff4e4;padding:5px 10px;font-size:13px;letter-spacing:.07em;border-left:2px solid #ff9557}
+.arrival{position:absolute;bottom:23%;left:var(--gutter);opacity:var(--reveal,0);translate:0 calc(25px * (1 - var(--reveal,0)));text-shadow:0 2px 24px #170e07}
+.arrival .mono{letter-spacing:.19em;display:flex;align-items:center;gap:15px}
+.arrival .mono:before{content:"";width:36px;height:2px;background:#ffa659}
+.arrival strong{display:block;font-size:clamp(38px,5vw,94px);line-height:1.08;letter-spacing:-.06em;margin-top:9px}
+.moving:not(.immersive) .landing{
+  display:block;position:absolute;inset:0 0 auto;height:22%;transform:translateY(calc(-110% + 568.18% * var(--lift)));
+  background:linear-gradient(#211b18 5%,#ffb76d 6%,#432f23 8%,transparent 24%,#06060870 85%,#ffb76d 93%,#181416 94%),
+    repeating-linear-gradient(90deg,#151515 0 2px,#52443a 2px 12vw);
+  box-shadow:0 0 34px #000a
+}
+@media(max-width:700px){
+  .gauge{height:28vh;gap:7px}
+  .gauge:after{width:20px}
+  .gauge:before{width:24px}
+  #altitude{font-size:11px;padding:4px 7px}
+  .arrival{bottom:19%}
 }

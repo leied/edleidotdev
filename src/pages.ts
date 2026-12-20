@@ -40,7 +40,11 @@ function copy(i: number, base: string) {
 
 export function portfolio(base: string, previews: string[]) {
   return `<a href="#embedidraw" class="skip">Skip to work</a>
-    <div id="stage" aria-hidden="true"></div>
+    <div id="stage" aria-hidden="true"><div class="landing"></div></div>
+    <div id="ascent" aria-hidden="true">
+      <div class="gauge mono"><span id="altitude"></span></div>
+      <div class="arrival"><span class="mono" id="level-name"></span><strong id="room-name"></strong></div>
+    </div>
     <header>
       <a class="brand" href="#top" aria-label="Edward L home"><span></span>edlei.dev</a>
       <nav aria-label="Main"><a href="#embedidraw">Work</a><button class="js-only" data-demo="embedidraw" aria-haspopup="dialog">Demos</button><a href="#research">Research</a><a href="#about">About</a><a href="${base}resume/">Résumé${arrow}</a></nav>
